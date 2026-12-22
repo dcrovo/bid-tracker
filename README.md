@@ -1,155 +1,105 @@
-# CAMOD Licitaciones
+# IO Bid
 
-Internal bid intelligence app for CAMOD S.A.S. focused on Colombian public procurement opportunities in construction, architecture, consulting, design, studies, and interventoria.
+IO Bid finds Colombian public tenders in SECOP II, shows each company the ones that suit it, and checks whether the company meets what they ask for. The aim is to automate most of the work between finding a tender and presenting an offer.
 
-## Stack
+> **Status:** in development, not deployed. The back end works; the screens are being built. See [What is missing](#what-is-missing).
 
-- Next.js 15, React, TypeScript
-- Tailwind CSS
-- Supabase Postgres/Auth-ready persistence
-- SECOP II ingestion through datos.gov.co
-- OpenAI Responses API health check, ready for document intelligence
+## What it does today
 
-## Local Setup
+- **Finds tenders.** Imports the open processes of SECOP II from datos.gov.co and scores them against each company's settings.
+- **Reads documents.** Extracts the text of PDF, Word, Excel and ZIP files page by page, and points to the pages that state requirements.
+- **Fills in the company profile** from its RUP (financial figures and past contracts), for a person to confirm.
+- **Checks requirements.** Compares financial limits and experience with the profile, for one company or a consortium. Every requirement can quote its page, and the quote is verified.
+- **Shows the market.** Money awarded, open and planned, by entity, department, type of contract and year.
+- **Alerts by email.** Each person chooses which tenders they want to hear about.
+- **Separates companies.** Each one has its own people, settings, documents and decisions.
+
+## How it is built
+
+| Part | Technology |
+|---|---|
+| Web client, `frontend/` | Angular 22, TypeScript |
+| API and import jobs, `backend/` | Python 3.13, FastAPI, SQLAlchemy |
+| Database | SQLite in development, PostgreSQL in production |
+
+```
+datos.gov.co ──> import jobs ──> database <──> API <──> web client
+                                                ^
+                        uploaded files ─────────┘
+```
+
+In `backend/src/bid_tracker/`:
+
+- `domain/`: the rules (matching, compliance, values that look wrong). No database or network.
+- `secop/`: reads the public datasets and turns them into the domain's models.
+- `documents/`: reads files, finds the pages that matter and understands the RUP.
+- `store.py`, `accounts.py`, `market.py`: the database. Everything private goes through `Workspace`, which belongs to one company.
+- `api/`: the HTTP API.
+- `texts.py`: every text the server writes for people.
+
+In `frontend/src/`, `tokens.css` holds every colour, size and movement, and the texts of the screens live in JSON files.
+
+The arithmetic of compliance is always done by code. An AI, when it is added, will only point out what the documents ask for.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/) and Node.js.
 
 ```bash
+cd backend
+uv sync
+uv run python -m bid_tracker.import_bids                          # open tenders
+uv run python -m bid_tracker.import_market                        # market totals, several minutes
+uv run python -m bid_tracker.manage invite "My company" me@example.com   # prints an invitation link
+uv run uvicorn --factory bid_tracker.api.app:create_app --port 8000
+```
+
+```bash
+cd frontend
 npm install
-npm run dev -- --hostname 0.0.0.0
+npm start
 ```
 
-Open `http://localhost:3000`. If running inside Docker, forward container port `3000` to your host.
+Open the invitation link on http://localhost:4200 and choose a password.
 
-## Environment
+## Settings
 
-Copy `.env.example` to `.env.local` and fill the values you want to enable.
+All are environment variables, and all are optional in development.
+
+| Variable | Use |
+|---|---|
+| `DATABASE_URL` | For example `postgresql+psycopg://user:password@host/name`. Without it, `backend/io-bid.db` is used |
+| `APP_URL` | Address of the web client, used in invitations and alerts |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `ALERT_SENDER` | Email alerts. They are off while `SMTP_HOST` is missing |
+
+Never commit keys, company papers or tender files. `test_data/` is ignored by git and is the place for real files used in tests on your computer.
+
+## Test it
 
 ```bash
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
-SUPABASE_SECRET_KEY=
-OPENAI_API_KEY=
-OPENAI_HEALTH_MODEL=gpt-4.1-mini
-SECOP_SOCRATA_APP_TOKEN=
+cd backend
+uv run pytest && uv run ruff check . && uv run mypy src
 ```
-
-Notes:
-
-- `NEXT_PUBLIC_SUPABASE_URL` comes from Supabase Project Settings > API.
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is the new `sb_publishable_...` key. It is safe for browser/client use.
-- `SUPABASE_SECRET_KEY` is the new `sb_secret_...` key. It must stay server-side only and is used by Next.js API routes.
-- Legacy `anon` and `service_role` keys still work as fallback env vars, but new projects should use publishable/secret keys.
-- `OPENAI_API_KEY` comes from the OpenAI platform API keys page.
-- `SECOP_SOCRATA_APP_TOKEN` is optional; live SECOP calls work without it, but a token can improve rate limits.
-
-Restart the dev server after changing `.env.local`.
-
-## Supabase Setup
-
-1. Create a Supabase project, for example `camod-licitaciones`.
-2. Open Supabase SQL Editor.
-3. Run the full SQL script from `supabase/schema.sql`.
-4. Add Supabase credentials to `.env.local` using the publishable and secret keys, not the legacy anon/service_role keys.
-5. Start the app and verify:
 
 ```bash
-curl http://localhost:3000/api/company-profile
+cd frontend
+npm test -- --watch=false && npm run build
 ```
 
-Expected after credentials and schema are correct:
+## What is missing
 
-```json
-{
-  "source": "supabase",
-  "profile": { ... }
-}
-```
+- The remaining screens of the approved design.
+- A test on PostgreSQL, and database migrations.
+- Reading requirements with AI, with a key for each company. Today people enter them.
+- Text recognition for scanned documents, and keeping the original files.
+- Residual capacity (*capacidad residual*).
+- Schedules for the imports, deployment, monitoring and backups.
 
-If no CAMOD row exists yet, the route may return `source: "default"`. Go to `/profile`, edit the profile, click save, then call the endpoint again. It should persist in the `company_profile` table.
+Known limits:
 
-## Supabase RLS Security
+- The public dataset of tenders is reloaded once a day, so a new tender can take a day or more to appear.
+- SECOP does not allow automatic downloads of its documents. People download them there and upload them here.
 
-All tables in the `public` schema have Row Level Security enabled in `supabase/schema.sql`:
+## The previous version
 
-- `opportunities`
-- `fit_scores`
-- `documents`
-- `ai_extractions`
-- `company_profile`
-
-No public read/write policies are created yet. This is intentional for the internal MVP: browser clients should not query tables directly. The app reads/writes through server-side Next.js API routes using `SUPABASE_SECRET_KEY`, which bypasses RLS from trusted backend code.
-
-When user login is added, create explicit policies for the `authenticated` role instead of opening tables to `anon`.
-
-## Supabase Migrations
-
-If you ran an older version of `supabase/schema.sql`, run this migration in Supabase SQL Editor before using AI analysis persistence:
-
-```sql
--- supabase/migrations/20260524_allow_ai_extractions_for_live_secop.sql
-alter table public.ai_extractions
-  drop constraint if exists ai_extractions_opportunity_id_fkey;
-
-alter table public.documents
-  drop constraint if exists documents_opportunity_id_fkey;
-
-create index if not exists ai_extractions_opportunity_idx on public.ai_extractions(opportunity_id);
-```
-
-This lets the app save analyses by SECOP source ID before the full opportunities table is persisted locally.
-
-## OpenAI Setup
-
-1. Create an OpenAI API key.
-2. Add it to `.env.local` as `OPENAI_API_KEY`.
-3. Keep `OPENAI_HEALTH_MODEL=gpt-4.1-mini` unless changing models intentionally.
-4. Restart the app.
-5. Verify:
-
-```bash
-curl http://localhost:3000/api/openai/health
-```
-
-Expected when configured correctly:
-
-```json
-{
-  "configured": true,
-  "ok": true,
-  "model": "gpt-4.1-mini",
-  "message": "OpenAI API key is configured and reachable."
-}
-```
-
-If the key is missing, the endpoint returns `configured: false`. If the key is invalid or billing/project access is blocked, it returns `ok: false` with the OpenAI error message.
-
-## Live SECOP Check
-
-The app uses live SECOP II data by default with fallback handling.
-
-```bash
-curl 'http://localhost:3000/api/secop/opportunities?limit=5'
-```
-
-The response includes a `source` field:
-
-- `secop`: live datos.gov.co / SECOP II data
-- `fallback`: sample data because SECOP failed
-- `sample`: sample data because no live results were available
-
-## Verification
-
-Run before committing or deploying:
-
-```bash
-npm test
-npm run typecheck
-npm run build
-```
-
-## Implementation Notes
-
-- CAMOD scoring rules live in `src/lib/scoring.ts`.
-- SECOP normalization lives in `src/lib/secop.ts`.
-- Supabase server access lives in `src/lib/supabase-server.ts`.
-- OpenAI health-check logic lives in `src/lib/openai-health.ts`.
-- The next stage is persisting imported SECOP opportunities into Supabase and adding AI document extraction.
+`src/`, `supabase/` and the configuration files in the root belong to the first version, made with Next.js and Supabase. The new app does not use them, and they will be removed.
