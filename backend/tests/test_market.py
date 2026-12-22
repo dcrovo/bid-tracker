@@ -4,10 +4,11 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
+from bid_tracker.domain.models import Stage
 from bid_tracker.import_market import import_market
-from bid_tracker.market import Dimension, Market
+from bid_tracker.market import BidTotal, Dimension, Market
 from tests.test_matching import OPPORTUNITY
-from tests.test_store import NOW
+from tests.test_store import LATER, NOW
 
 BILLION = 1_000_000_000
 
@@ -70,8 +71,37 @@ def test_large_contracts_far_over_their_budget_are_left_out(market):
 
 def test_open_money_stays_apart_from_awarded_money(market):
     groups = by_key(market.groups(Dimension.ENTITY, NOW))
-    assert (groups["700"].open_value, groups["700"].open_bids, groups["700"].open_bids_without_value) == (50, 2, 1)
-    assert (groups["900"].name, groups["900"].awarded_value, groups["900"].open_bids) == ("Nueva", 0, 1)
+    assert groups["700"].open == BidTotal(value=50, bids=2, without_value=1)
+    assert (groups["900"].name, groups["900"].awarded_value, groups["900"].open.bids) == ("Nueva", 0, 1)
+
+
+def test_only_bids_that_can_be_entered_count_as_open(market, store):
+    def bid(name, **changes):
+        return replace(OPPORTUNITY, id=name, estimated_value=Decimal(10), **changes)
+
+    typo = Decimal(2_470 * BILLION)
+    store.save_import(
+        [
+            bid("offers"),
+            bid("interest", stage=Stage.INTEREST),
+            bid("draft", stage=Stage.DRAFT),
+            replace(
+                bid("typo", stage=Stage.DRAFT, modality="Selección Abreviada de Menor Cuantía"), estimated_value=typo
+            ),
+            bid("closed", stage=Stage.INTEREST_CLOSED),
+            bid("unpublished", stage=Stage.UNPUBLISHED),
+            bid("quote", modality="Solicitud de información a los Proveedores"),
+        ],
+        LATER,
+    )
+    group = by_key(market.groups(Dimension.ENTITY, NOW))[OPPORTUNITY.entity_code]
+    assert group.open == BidTotal(value=20, bids=2)
+    assert group.drafts == BidTotal(value=10, bids=2, doubtful=1)
+    assert group.others == BidTotal(value=20, bids=2)
+
+    behind = market.bids(NOW, entity_code=OPPORTUNITY.entity_code)
+    assert (behind[0].id, len(behind)) == ("typo", 6)
+    assert market.bids(NOW, entity_code="none") == []
 
 
 def test_groups_and_filters(market):

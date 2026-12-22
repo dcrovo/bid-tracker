@@ -1,14 +1,15 @@
 """How much public money there is to compete for: what was awarded, and what is open now."""
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import Engine, delete, func, insert, select
 
 from bid_tracker.database import market_entities, market_totals
-from bid_tracker.domain.models import Opportunity
+from bid_tracker.domain.models import Opportunity, Stage
+from bid_tracker.domain.text import normalize
 from bid_tracker.secop.contracts import Entity, Total, TotalKey
 from bid_tracker.store import Store
 
@@ -28,6 +29,29 @@ KEY_COLUMNS = {
 }
 
 
+# Entities ask for quotes this way; no contract comes out of it.
+INFORMATION_REQUEST = "solicitud de informacion"
+
+
+@dataclass(slots=True)
+class BidTotal:
+    """Doubtful values are counted but not added."""
+
+    value: int = 0
+    bids: int = 0
+    without_value: int = 0
+    doubtful: int = 0
+
+    def add(self, bid: Opportunity) -> None:
+        self.bids += 1
+        if bid.estimated_value is None:
+            self.without_value += 1
+        elif bid.has_doubtful_value:
+            self.doubtful += 1
+        else:
+            self.value += round(bid.estimated_value)
+
+
 @dataclass(slots=True)
 class MarketGroup:
     """Awarded and open money are never added: most open bids will become awards later."""
@@ -38,9 +62,17 @@ class MarketGroup:
     awarded_value: int = 0
     awarded_contracts: int = 0
     doubtful_contracts: int = 0
-    open_value: int = 0
-    open_bids: int = 0
-    open_bids_without_value: int = 0
+    open: BidTotal = field(default_factory=BidTotal)  # accepting offers or registrations of interest
+    drafts: BidTotal = field(default_factory=BidTotal)
+    others: BidTotal = field(default_factory=BidTotal)  # unpublished, closed to new companies, or unclear
+
+    def add(self, bid: Opportunity) -> None:
+        if bid.stage in {Stage.OFFERS, Stage.INTEREST}:
+            self.open.add(bid)
+        elif bid.stage is Stage.DRAFT:
+            self.drafts.add(bid)
+        else:
+            self.others.add(bid)
 
 
 class Market:
@@ -76,6 +108,24 @@ class Market:
             connection.execute(insert(market_entities), entity_rows)
             connection.execute(insert(market_totals), total_rows)
 
+    def bids(
+        self,
+        now: datetime,
+        contract_types: Sequence[str] = (),
+        department: str | None = None,
+        entity_code: str | None = None,
+    ) -> list[Opportunity]:
+        """The bids behind the open totals, the largest first."""
+        found = (
+            bid
+            for bid in self._store.open_bids(now)
+            if (not contract_types or bid.contract_type in contract_types)
+            and department in {None, bid.department}
+            and entity_code in {None, bid.entity_code}
+            and not normalize(bid.modality).startswith(INFORMATION_REQUEST)
+        )
+        return sorted(found, key=lambda bid: bid.estimated_value or 0, reverse=True)
+
     def groups(
         self,
         dimension: Dimension,
@@ -87,10 +137,9 @@ class Market:
         """Return every group with money, the largest award total first. Open bids have no year to group by."""
         groups = self._awarded(dimension, contract_types, department, year)
         if dimension is not Dimension.YEAR:
-            for bid in self._store.open_bids(now):
-                if (not contract_types or bid.contract_type in contract_types) and department in {None, bid.department}:
-                    _add_open(groups, dimension, bid)
-        return sorted(groups.values(), key=lambda group: (-group.awarded_value, -group.open_value, group.name))
+            for bid in self.bids(now, contract_types, department):
+                _group_of(groups, dimension, bid).add(bid)
+        return sorted(groups.values(), key=lambda group: (-group.awarded_value, -group.open.value, group.name))
 
     def _awarded(
         self, dimension: Dimension, contract_types: Sequence[str], department: str | None, year: int | None
@@ -129,14 +178,8 @@ class Market:
             }
 
 
-def _add_open(groups: dict[str, MarketGroup], dimension: Dimension, bid: Opportunity) -> None:
+def _group_of(groups: dict[str, MarketGroup], dimension: Dimension, bid: Opportunity) -> MarketGroup:
     if dimension is Dimension.ENTITY:
-        group = groups.setdefault(bid.entity_code, MarketGroup(bid.entity_code, bid.entity, bid.department))
-    else:
-        key = bid.department if dimension is Dimension.DEPARTMENT else bid.contract_type
-        group = groups.setdefault(key, MarketGroup(key, key))
-    group.open_bids += 1
-    if bid.estimated_value is None:
-        group.open_bids_without_value += 1
-    else:
-        group.open_value += round(bid.estimated_value)
+        return groups.setdefault(bid.entity_code, MarketGroup(bid.entity_code, bid.entity, bid.department))
+    key = bid.department if dimension is Dimension.DEPARTMENT else bid.contract_type
+    return groups.setdefault(key, MarketGroup(key, key))

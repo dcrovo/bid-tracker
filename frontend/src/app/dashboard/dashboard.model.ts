@@ -1,4 +1,4 @@
-export type Stage = 'draft' | 'interest' | 'interest_closed' | 'offers' | 'unknown';
+export type Stage = 'draft' | 'interest' | 'interest_closed' | 'offers' | 'unpublished' | 'unknown';
 export type Decision = 'interested' | 'discarded';
 export type Outcome = 'met' | 'not_met' | 'unknown';
 export type CriterionName = 'sector' | 'department' | 'value' | 'modality';
@@ -18,7 +18,7 @@ export interface Opportunity {
   isLimitedToRegistered: boolean;
   publishedAt: string | null;
   deadline: string;
-  url: string;
+  url: string | null;
 }
 
 export interface Criterion {
@@ -50,6 +50,7 @@ export const STAGE_LABELS: Record<Stage, string> = {
   interest: 'Manifestar interés',
   interest_closed: 'Interés cerrado',
   draft: 'Borrador en comentarios',
+  unpublished: 'Aún sin publicar',
   unknown: 'Fase sin publicar',
 };
 
@@ -58,6 +59,7 @@ export const DEADLINE_LABELS: Record<Stage, string> = {
   interest: 'Límite para presentar oferta',
   interest_closed: 'Límite para presentar oferta',
   draft: 'Límite para comentar el borrador',
+  unpublished: 'Fecha límite prevista',
   unknown: 'Fecha límite publicada',
 };
 

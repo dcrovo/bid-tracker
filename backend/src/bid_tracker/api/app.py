@@ -215,6 +215,16 @@ def create_app(
         if not workspace.delete_document(name):
             raise _unknown("document")
 
+    @app.get("/api/market/bids", dependencies=[Depends(signed_in)])
+    def market_bids(
+        contract_type: Annotated[list[str] | None, Query()] = None,
+        department: str | None = None,
+        entity: str | None = None,
+    ) -> list[OpportunityOut]:
+        """The bids behind the open totals of a group."""
+        bids = market.bids(datetime.now(COLOMBIA), contract_type or (), department, entity)
+        return [OpportunityOut.model_validate(bid) for bid in bids]
+
     @app.get("/api/market/{dimension}", dependencies=[Depends(signed_in)])
     def market_groups(
         dimension: Dimension,

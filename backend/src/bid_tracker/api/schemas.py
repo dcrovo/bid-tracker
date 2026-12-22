@@ -45,11 +45,12 @@ class OpportunityOut(Schema):
     modality: str
     contract_type: str
     estimated_value: float | None
+    has_doubtful_value: bool
     stage: Stage
     is_limited_to_registered: bool
     published_at: datetime | None
     deadline: datetime
-    url: str
+    url: str | None
 
 
 class CriterionOut(Schema):
@@ -122,6 +123,13 @@ class PassageOut(Schema):
     topics: tuple[Topic, ...]
 
 
+class BidTotalOut(Schema):
+    value: int
+    bids: int
+    without_value: int
+    doubtful: int
+
+
 class MarketGroupOut(Schema):
     key: str
     name: str
@@ -129,6 +137,6 @@ class MarketGroupOut(Schema):
     awarded_value: int
     awarded_contracts: int
     doubtful_contracts: int
-    open_value: int
-    open_bids: int
-    open_bids_without_value: int
+    open: BidTotalOut
+    drafts: BidTotalOut
+    others: BidTotalOut

@@ -13,6 +13,7 @@ MAX_LISTED = 20
 TIMEOUT_SECONDS = 30
 STAGE_ADVICE = {
     Stage.DRAFT: "Borrador: la fecha es para comentarios. Buen momento para prepararse.",
+    Stage.UNPUBLISHED: "La entidad aún no lo publica. Confirma en SECOP cuándo abre.",
     Stage.INTEREST: "Requiere manifestar interés; ese plazo cierra antes. Confirma la fecha en SECOP.",
 }
 LIMITED_ADVICE = "Solo pueden ofertar las empresas que manifestaron interés a tiempo."

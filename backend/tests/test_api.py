@@ -161,3 +161,11 @@ def test_assesses_a_consortium_with_a_partner(client, engine):
     assert other.get(f"{url}/consortium").json() == {"partners": []}
     assert client.delete("/api/company/partners/Socia").status_code == 204
     assert client.get(f"{url}/assessment").json()["outcome"] == "unknown"
+
+
+def test_market_shows_the_bids_behind_a_total(client):
+    [group] = client.get("/api/market/entity").json()
+    bids = client.get("/api/market/bids", params={"entity": group["key"]}).json()
+    assert len(bids) == group["open"]["bids"] == 2
+    assert {bid["url"] for bid in bids} == {OPPORTUNITY.url}
+    assert not any(bid["hasDoubtfulValue"] for bid in bids)

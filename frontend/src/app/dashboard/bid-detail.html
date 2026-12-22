@@ -51,5 +51,9 @@
   >
     Descartar
   </button>
-  <a [href]="bid.url" target="_blank" rel="noopener">Abrir en SECOP II</a>
+  @if (bid.url) {
+    <a [href]="bid.url" target="_blank" rel="noopener">Abrir en SECOP II</a>
+  } @else {
+    <span>SECOP aún no da un enlace público.</span>
+  }
 </div>

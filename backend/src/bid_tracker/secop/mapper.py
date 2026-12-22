@@ -14,6 +14,7 @@ Row = dict[str, Any]
 COLOMBIA = timezone(timedelta(hours=-5))
 PHASE_SUFFIX = re.compile(r"\s*\((?:Presentaci[oó]n de|Manifestaci[oó]n de|Fase de) .*$", re.DOTALL)
 CLOSED_STATUSES = {"cancelado", "seleccionado", "suspendido"}
+UNPUBLISHED_STATUSES = {"borrador", "en aprobacion", "aprobado"}
 
 
 def to_opportunities(rows: Iterable[Row], now: datetime) -> list[Opportunity]:
@@ -29,9 +30,10 @@ def to_opportunities(rows: Iterable[Row], now: datetime) -> list[Opportunity]:
 
 def _to_opportunity(row: Row) -> Opportunity:
     url = row["urlproceso"]["url"]
+    notice_id = url.partition("noticeUID=")[2].partition("&")[0]
     return Opportunity(
         id=row["id_del_portafolio"],
-        notice_id=url.partition("noticeUID=")[2].partition("&")[0],
+        notice_id=notice_id,
         reference=_without_phases(row["referencia_del_proceso"]),
         title=_without_phases(row["nombre_del_procedimiento"]),
         description=row["descripci_n_del_procedimiento"],
@@ -48,7 +50,7 @@ def _to_opportunity(row: Row) -> Opportunity:
         status=row["estado_del_procedimiento"],
         published_at=_publication_time(row),
         deadline=datetime.fromisoformat(row["fecha_de_recepcion_de"]).replace(tzinfo=COLOMBIA),
-        url=url,
+        url=url if notice_id else None,  # without a notice, SECOP gives its sign-in page
     )
 
 
@@ -82,12 +84,22 @@ def _positive_amount(value: str) -> Decimal | None:
 
 
 def _stage(row: Row) -> Stage:
-    normalized = normalize(row.get("fase", ""))
-    if "observaciones" in normalized:
+    phase, status = normalize(row.get("fase", "")), normalize(row["estado_del_procedimiento"])
+    if "observaciones" in phase or "borrador" in phase:
         return Stage.DRAFT
-    if "manifestacion de interes" in normalized:
-        is_registering = normalize(row["estado_del_procedimiento"]) == "publicado"
-        return Stage.INTEREST if is_registering else Stage.INTEREST_CLOSED
-    if "oferta" in normalized:
+    if "manifestacion de interes" in phase:
+        return Stage.INTEREST if status == "publicado" else Stage.INTEREST_CLOSED
+    if "oferta" in phase:
         return Stage.OFFERS
+    return _stage_without_phase(row, status)
+
+
+def _stage_without_phase(row: Row, status: str) -> Stage:
+    """SECOP often omits the phase of recent processes, but dates the publication of each one."""
+    if status in UNPUBLISHED_STATUSES:
+        return Stage.UNPUBLISHED
+    if row.get("fecha_de_publicacion_fase_3"):
+        return Stage.OFFERS
+    if row.get("fecha_de_publicacion_fase_2"):
+        return Stage.DRAFT
     return Stage.UNKNOWN

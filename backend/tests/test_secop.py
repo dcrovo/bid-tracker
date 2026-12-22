@@ -41,6 +41,10 @@ class MapperTest(unittest.TestCase):
         self.assertEqual(opportunity.deadline.isoformat(), "2027-01-10T10:00:00-05:00")
         self.assertIsNone(opportunity.published_at)
 
+    def test_a_sign_in_page_is_not_a_link_to_the_bid(self):
+        [opportunity] = to_opportunities([row(urlproceso={"url": "https://secop.test/Login/Index"})], NOW)
+        self.assertIsNone(opportunity.url)
+
     def test_removes_phases_from_names_even_when_truncated(self):
         name = "Obra (etapa 2) (Manifestación de interés (Menor Cuantía)) (Presentación de of"
         [opportunity] = to_opportunities([row(nombre_del_procedimiento=name)], NOW)
@@ -61,6 +65,24 @@ class MapperTest(unittest.TestCase):
         for status, stage in (("Publicado", Stage.INTEREST), ("Evaluación", Stage.INTEREST_CLOSED)):
             [opportunity] = to_opportunities([row(**interest, estado_del_procedimiento=status)], NOW)
             self.assertIs(opportunity.stage, stage)
+
+    def test_a_missing_phase_is_read_from_the_publication_dates(self):
+        offers, draft = {"fecha_de_publicacion_fase_3": "2026-12-15"}, {"fecha_de_publicacion_fase_2": "2026-12-15"}
+        for changes, stage in (
+            (offers, Stage.OFFERS),
+            (draft, Stage.DRAFT),
+            ({}, Stage.UNKNOWN),
+            ({"estado_del_procedimiento": "Borrador"}, Stage.UNPUBLISHED),
+            (offers | {"estado_del_procedimiento": "En aprobación"}, Stage.UNPUBLISHED),
+        ):
+            without_phase = row(**changes)
+            del without_phase["fase"]
+            [opportunity] = to_opportunities([without_phase], NOW)
+            self.assertIs(opportunity.stage, stage)
+
+    def test_a_draft_selection_of_offers_is_a_draft(self):
+        [opportunity] = to_opportunities([row(fase="Selección de ofertas (borrador)")], NOW)
+        self.assertIs(opportunity.stage, Stage.DRAFT)
 
     def test_minor_value_offers_are_limited_to_registered_companies(self):
         for modality, is_limited in (
