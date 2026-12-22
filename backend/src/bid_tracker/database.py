@@ -1,11 +1,11 @@
 """Tables. PostgreSQL in production; SQLite for development and tests.
 
-Opportunities are public and shared. Everything else belongs to one company.
+Opportunities and market totals are public and shared. Everything else belongs to one company.
 """
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, MetaData, String, Table
+from sqlalchemy import JSON, BigInteger, Column, DateTime, ForeignKey, Integer, MetaData, String, Table
 
 metadata = MetaData()
 
@@ -17,6 +17,25 @@ opportunities = Table(
     Column("first_seen_at", DateTime(timezone=True), nullable=False),
     Column("last_seen_at", DateTime(timezone=True), nullable=False, index=True),
     Column("data", JSON, nullable=False),
+)
+market_entities = Table(
+    "market_entities",
+    metadata,
+    Column("code", String, primary_key=True),
+    Column("name", String, nullable=False),
+    Column("tax_id", String, nullable=False),
+    Column("department", String, nullable=False, index=True),
+    Column("city", String, nullable=False),
+)
+market_totals = Table(
+    "market_totals",
+    metadata,
+    Column("entity_code", ForeignKey("market_entities.code"), primary_key=True),
+    Column("year", Integer, primary_key=True),
+    Column("contract_type", String, primary_key=True),
+    Column("value", BigInteger, nullable=False),
+    Column("contracts", Integer, nullable=False),
+    Column("doubtful_contracts", Integer, nullable=False),
 )
 companies = Table(
     "companies",
@@ -35,6 +54,7 @@ users = Table(
     Column("email", String, nullable=False, unique=True),
     Column("password_hash", String),
     Column("failed_sign_ins", Integer, nullable=False, default=0),
+    Column("alert_level", String, nullable=False, default="full_fit"),
     Column("locked_until", DateTime(timezone=True)),
 )
 access_tokens = Table(
@@ -51,6 +71,20 @@ decisions = Table(
     Column("company_id", ForeignKey("companies.id"), primary_key=True),
     Column("opportunity_id", ForeignKey("opportunities.id"), primary_key=True),
     Column("decision", String, nullable=False),
+)
+partners = Table(
+    "partners",
+    metadata,
+    Column("company_id", ForeignKey("companies.id"), primary_key=True),
+    Column("name", String, primary_key=True),
+    Column("profile", JSON, nullable=False),
+)
+consortiums = Table(
+    "consortiums",
+    metadata,
+    Column("company_id", ForeignKey("companies.id"), primary_key=True),
+    Column("opportunity_id", ForeignKey("opportunities.id"), primary_key=True),
+    Column("data", JSON, nullable=False),
 )
 requirements = Table(
     "requirements",

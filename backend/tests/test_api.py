@@ -76,7 +76,11 @@ def test_everything_needs_a_session(client):
 
 
 def test_signs_in_and_out(client):
-    assert client.get("/api/session").json() == {"email": "ana@camod.test", "companyName": "Camod"}
+    assert client.get("/api/session").json() == {
+        "email": "ana@camod.test",
+        "companyName": "Camod",
+        "alertLevel": "full_fit",
+    }
     assert client.delete("/api/session").status_code == 204
     assert client.get("/api/session").status_code == 401
 
@@ -131,3 +135,29 @@ def test_assesses_a_bid_against_the_company_profile(client, engine):
     other = join(engine, "Otra")
     assert other.get("/api/company/profile").json() == {"statements": None, "contracts": []}
     assert outcomes(other) == []
+
+
+def test_each_person_changes_their_own_alerts(client):
+    assert client.put("/api/session/alerts", json={"alertLevel": "none"}).status_code == 204
+    assert client.get("/api/session").json()["alertLevel"] == "none"
+    assert client.put("/api/session/alerts", json={"alertLevel": "often"}).status_code == 422
+
+
+def test_assesses_a_consortium_with_a_partner(client, engine):
+    url = f"/api/opportunities/{OPPORTUNITY.id}"
+    client.put(f"{url}/requirements", json=[{"kind": "financial", "indicator": "liquidity", "limit": "1.3"}])
+    profile = COMPANY.model_dump(mode="json", by_alias=True)
+    client.put("/api/company/profile", json=profile)
+    consortium = {"partners": [{"name": "Socia", "share": "30"}]}
+    assert client.put(f"{url}/consortium", json=consortium).status_code == 404
+
+    assert client.put("/api/company/partners/Socia", json=profile).status_code == 204
+    assert client.put(f"{url}/consortium", json=consortium).status_code == 204
+    assert client.get(f"{url}/consortium").json() == consortium
+    assert "integrantes" in client.get(f"{url}/assessment").json()["findings"][0]["explanation"]
+
+    other = join(engine, "Otra")
+    assert other.get("/api/company/partners").json() == {}
+    assert other.get(f"{url}/consortium").json() == {"partners": []}
+    assert client.delete("/api/company/partners/Socia").status_code == 204
+    assert client.get(f"{url}/assessment").json()["outcome"] == "unknown"

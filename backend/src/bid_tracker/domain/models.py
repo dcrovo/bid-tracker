@@ -26,6 +26,7 @@ class Opportunity:
     title: str
     description: str
     entity: str
+    entity_code: str
     entity_tax_id: str
     department: str
     city: str
@@ -97,3 +98,7 @@ class Match:
     @property
     def score(self) -> int:
         return sum(criterion.points for criterion in self.criteria)
+
+    @property
+    def is_full(self) -> bool:
+        return self.score == sum(criterion.max_points for criterion in self.criteria)

@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from bid_tracker import alerts
+from bid_tracker.accounts import AlertLevel
 from bid_tracker.alerts import MAX_LISTED, EmailNotifier, body, subject
 from bid_tracker.domain.matching import match
 from bid_tracker.domain.models import Stage
@@ -102,3 +103,21 @@ def test_email_is_encrypted_before_login(monkeypatch):
         "Camod", ["a@app.test", "b@app.test"], [MATCH]
     )
     assert calls == ["starttls", "login", "a@app.test, b@app.test"]
+
+
+def test_each_person_chooses_which_bids_to_hear_about(store, accounts, alert):
+    workspace = store.add_company("Camod")
+    workspace.save_settings(SETTINGS)
+    for level in AlertLevel:
+        invitation = accounts.invite(workspace.company_id, f"{level}@app.test", NOW)
+        user = accounts.user_of(accounts.accept(invitation, "a long password", NOW), NOW)
+        assert user.alert_level is AlertLevel.FULL_FIT
+        accounts.choose_alerts(user.id, level)
+    store.save_import([OPPORTUNITY], NOW)
+    alert()
+    news = [replace(OPPORTUNITY, id="full"), replace(OPPORTUNITY, id="partial", department="Meta")]
+    store.save_import([OPPORTUNITY, *news], LATER)
+    assert alert() == [
+        ("Camod", ["sector@app.test"], ["full", "partial"]),
+        ("Camod", ["full_fit@app.test"], ["full"]),
+    ]

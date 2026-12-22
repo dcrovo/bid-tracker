@@ -4,7 +4,9 @@ import pytest
 from pydantic import ValidationError
 
 from bid_tracker.domain.compliance import (
+    Bidder,
     CompanyProfile,
+    Consortium,
     ExperienceRequirement,
     ExperienceTier,
     FinancialRequirement,
@@ -15,7 +17,7 @@ from bid_tracker.domain.compliance import (
     is_on_page,
 )
 from bid_tracker.domain.models import Outcome
-from tests.example_company import COMPANY, STATEMENTS
+from tests.example_company import COMPANY, STATEMENTS, contract
 
 MET, NOT_MET, UNKNOWN = Outcome.MET, Outcome.NOT_MET, Outcome.UNKNOWN
 # Few contracts need a smaller total than many, as in the standard documents.
@@ -23,7 +25,7 @@ TIERS = tuple(ExperienceTier(max_contracts=n, budget_percentage=p) for n, p in (
 
 
 def judge(requirement, company=COMPANY, is_quoted=True):
-    [finding] = assess([requirement], company, lambda source: is_quoted).findings
+    [finding] = assess([requirement], [Bidder("Una", Decimal(100), company)], lambda source: is_quoted).findings
     return finding
 
 
@@ -112,7 +114,7 @@ def test_one_failure_fails_and_one_doubt_leaves_doubt():
     met, failed, doubt = (OtherRequirement(description="x", is_met=value) for value in (True, False, None))
 
     def overall(*requirements):
-        return assess(requirements, COMPANY, lambda source: True).outcome
+        return assess(requirements, [Bidder("Una", Decimal(100), COMPANY)], lambda source: True).outcome
 
     assert overall(met) is MET
     assert overall(met, doubt) is UNKNOWN
@@ -123,3 +125,49 @@ def test_one_failure_fails_and_one_doubt_leaves_doubt():
 def test_rejects_codes_that_are_not_unspsc():
     with pytest.raises(ValidationError):
         PastContract(name="x", client="x", value_smmlv=1, unspsc_codes=("7214",))
+
+
+def together(requirement, *members):
+    """Judge a consortium given as (share, profile) pairs."""
+    bidders = [Bidder(f"Integrante {n}", Decimal(share), profile) for n, (share, profile) in enumerate(members)]
+    [finding] = assess([requirement], bidders, lambda source: True).findings
+    return finding
+
+
+def proving(*values):
+    return CompanyProfile(contracts=tuple(contract(f"Obra {value}", value) for value in values))
+
+
+def test_a_consortium_is_judged_on_the_sum_of_its_accounts():
+    strong = CompanyProfile(statements=STATEMENTS.model_copy(update={"current_assets": Decimal(2_700_000_000)}))
+    # (1300 + 2700) / (1000 + 1000), whatever the shares.
+    liquidity = FinancialRequirement(indicator="liquidity", limit="2")
+    assert together(liquidity, (90, COMPANY), (10, strong)).outcome is MET
+    working_capital = FinancialRequirement(indicator="working_capital", limit="2000000000")
+    assert together(working_capital, (90, COMPANY), (10, strong)).outcome is MET
+    unknown = together(liquidity, (90, COMPANY), (10, CompanyProfile()))
+    assert unknown.outcome is UNKNOWN
+    assert "Integrante 1" in unknown.explanation
+
+
+@pytest.mark.parametrize(
+    ("members", "outcome"),
+    [
+        (((60, proving(500)), (40, proving(250))), MET),  # 750 of 750, one with more than half
+        (((60, proving(730)), (40, proving(30))), NOT_MET),  # the second brings 4 %
+        (((90, proving(800)), (10, proving())), MET),  # one newcomer with a small share
+        (((80, proving(800)), (20, proving())), NOT_MET),  # its share is too large
+        (((80, proving(800)), (10, proving()), (10, proving())), NOT_MET),  # two newcomers
+        (((60, proving(300, 300)), (40, proving(300, 300))), MET),  # four contracts, half each
+        (((40, proving(420)), (30, proving(420)), (30, proving(420))), NOT_MET),  # nobody brings half
+    ],
+)
+def test_a_consortium_shares_experience_as_required(members, outcome):
+    assert together(ExperienceRequirement(budget_smmlv=1000, tiers=TIERS), *members).outcome is outcome
+
+
+def test_consortium_shares_must_leave_a_part_for_the_company():
+    assert Consortium(partners=({"name": "Socia", "share": "30"},)).own_share == 70
+    for shares in ((60, 40), (30, 30)):
+        with pytest.raises(ValidationError):
+            Consortium(partners=[{"name": "Socia", "share": share} for share in shares])

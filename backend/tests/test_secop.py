@@ -14,6 +14,7 @@ def row(**changes):
         "id_del_portafolio": "CO1.BDOS.1",
         "referencia_del_proceso": "LP-1",
         "entidad": "Municipio",
+        "codigo_entidad": "700",
         "nit_entidad": "1",
         "departamento_entidad": "Caldas",
         "ciudad_entidad": "Manizales",

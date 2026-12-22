@@ -3,14 +3,24 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Any
 
 from pydantic import TypeAdapter
-from sqlalchemy import ColumnElement, Connection, Engine, and_, delete, func, insert, select, update
+from sqlalchemy import ColumnElement, Connection, Engine, Table, and_, delete, func, insert, select, update
 
-from bid_tracker.database import as_utc, companies, decisions, documents, opportunities, requirements
+from bid_tracker.database import (
+    as_utc,
+    companies,
+    consortiums,
+    decisions,
+    documents,
+    opportunities,
+    partners,
+    requirements,
+)
 from bid_tracker.default_settings import DEFAULT_SETTINGS
 from bid_tracker.documents.reader import ReadDocument
-from bid_tracker.domain.compliance import CompanyProfile, Requirement
+from bid_tracker.domain.compliance import Bidder, CompanyProfile, Consortium, Requirement
 from bid_tracker.domain.models import CompanySettings, Decision, Opportunity
 
 _opportunity_json = TypeAdapter(Opportunity)
@@ -52,6 +62,15 @@ class Store:
     def last_import_at(self) -> datetime | None:
         with self._engine.connect() as connection:
             return as_utc(connection.scalar(select(func.max(opportunities.c.last_seen_at))))
+
+    def open_bids(self, now: datetime) -> list[Opportunity]:
+        """Return what the last import saw and has not closed yet, without any company's view of it."""
+        last_import = select(func.max(opportunities.c.last_seen_at)).scalar_subquery()
+        query = select(opportunities.c.data).where(
+            opportunities.c.last_seen_at == last_import, opportunities.c.deadline > now.astimezone(UTC)
+        )
+        with self._engine.connect() as connection:
+            return [_opportunity_json.validate_python(data) for data in connection.scalars(query)]
 
     def add_company(self, name: str) -> "Workspace":
         with self._engine.begin() as connection:
@@ -115,49 +134,55 @@ class Workspace:
     def save_profile(self, profile: CompanyProfile) -> None:
         self._update_company(profile=profile.model_dump(mode="json"))
 
-    def requirements(self, opportunity_id: str) -> list[Requirement]:
-        query = select(requirements.c.data).where(
-            requirements.c.company_id == self.company_id, requirements.c.opportunity_id == opportunity_id
+    def partners(self) -> dict[str, CompanyProfile]:
+        """The companies this one bids with. Their data is its own copy, even if they also use IO Bid."""
+        query = (
+            select(partners.c.name, partners.c.profile)
+            .where(partners.c.company_id == self.company_id)
+            .order_by(partners.c.name)
         )
         with self._engine.connect() as connection:
-            return _requirements_json.validate_python(connection.scalar(query) or [])
+            return {name: CompanyProfile.model_validate(profile) for name, profile in connection.execute(query)}
+
+    def save_partner(self, name: str, profile: CompanyProfile) -> None:
+        with self._engine.begin() as connection:
+            self._delete_partner(connection, name)
+            connection.execute(
+                insert(partners).values(company_id=self.company_id, name=name, profile=profile.model_dump(mode="json"))
+            )
+
+    def delete_partner(self, name: str) -> bool:
+        with self._engine.begin() as connection:
+            return self._delete_partner(connection, name)
+
+    def requirements(self, opportunity_id: str) -> list[Requirement]:
+        return _requirements_json.validate_python(self._bid_data(requirements, opportunity_id) or [])
 
     def save_requirements(self, opportunity_id: str, items: list[Requirement]) -> bool:
         """Replace what a bid demands. Return False when the opportunity is unknown."""
-        with self._engine.begin() as connection:
-            if not _is_known(connection, opportunity_id):
-                return False
-            connection.execute(
-                delete(requirements).where(
-                    requirements.c.company_id == self.company_id, requirements.c.opportunity_id == opportunity_id
-                )
-            )
-            connection.execute(
-                insert(requirements).values(
-                    company_id=self.company_id,
-                    opportunity_id=opportunity_id,
-                    data=_requirements_json.dump_python(items, mode="json"),
-                )
-            )
-            return True
+        return self._replace(requirements, opportunity_id, data=_requirements_json.dump_python(items, mode="json"))
+
+    def consortium(self, opportunity_id: str) -> Consortium:
+        return Consortium.model_validate(self._bid_data(consortiums, opportunity_id) or {})
+
+    def save_consortium(self, opportunity_id: str, consortium: Consortium) -> bool:
+        """Choose who bids together. Return False when the opportunity is unknown."""
+        return self._replace(consortiums, opportunity_id, data=consortium.model_dump(mode="json"))
+
+    def bidders(self, opportunity_id: str) -> list[Bidder]:
+        """The company and its partners for one bid, with what each can prove."""
+        consortium, known = self.consortium(opportunity_id), self.partners()
+        return [
+            Bidder(self.company_name, consortium.own_share, self.profile()),
+            *(
+                Bidder(partner.name, partner.share, known.get(partner.name, CompanyProfile()))
+                for partner in consortium.partners
+            ),
+        ]
 
     def decide(self, opportunity_id: str, decision: Decision | None) -> bool:
         """Record a decision, or clear it. Return False when the opportunity is unknown."""
-        with self._engine.begin() as connection:
-            if not _is_known(connection, opportunity_id):
-                return False
-            connection.execute(
-                delete(decisions).where(
-                    decisions.c.company_id == self.company_id, decisions.c.opportunity_id == opportunity_id
-                )
-            )
-            if decision:
-                connection.execute(
-                    insert(decisions).values(
-                        company_id=self.company_id, opportunity_id=opportunity_id, decision=decision
-                    )
-                )
-            return True
+        return self._replace(decisions, opportunity_id, **({"decision": decision} if decision else {}))
 
     def alerted_at(self) -> datetime | None:
         """Bids first seen after this moment are news to the company. None before the first alert."""
@@ -212,6 +237,30 @@ class Workspace:
                 delete(documents).where(self._in_folder(opportunity_id), documents.c.name == name)
             )
             return result.rowcount > 0
+
+    def _bid_data(self, table: Table, opportunity_id: str) -> Any:
+        query = select(table.c.data).where(
+            table.c.company_id == self.company_id, table.c.opportunity_id == opportunity_id
+        )
+        with self._engine.connect() as connection:
+            return connection.scalar(query)
+
+    def _replace(self, table: Table, opportunity_id: str, **values: object) -> bool:
+        """Set what this company keeps in a table about a bid, or clear it when there are no values."""
+        with self._engine.begin() as connection:
+            if not _is_known(connection, opportunity_id):
+                return False
+            connection.execute(
+                delete(table).where(table.c.company_id == self.company_id, table.c.opportunity_id == opportunity_id)
+            )
+            if values:
+                key = {"company_id": self.company_id, "opportunity_id": opportunity_id}
+                connection.execute(insert(table).values(**key, **values))
+            return True
+
+    def _delete_partner(self, connection: Connection, name: str) -> bool:
+        is_partner = and_(partners.c.company_id == self.company_id, partners.c.name == name)
+        return connection.execute(delete(partners).where(is_partner)).rowcount > 0
 
     def _in_folder(self, opportunity_id: str | None) -> ColumnElement[bool]:
         # SQLAlchemy turns a comparison with None into IS NULL.

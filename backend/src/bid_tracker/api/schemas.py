@@ -6,6 +6,7 @@ from typing import Self
 
 from pydantic import Field, model_validator
 
+from bid_tracker.accounts import AlertLevel
 from bid_tracker.documents.catalog import FileKind
 from bid_tracker.documents.passages import Topic
 from bid_tracker.documents.reader import ReadDocument
@@ -26,6 +27,11 @@ class InvitationIn(Schema):
 class UserOut(Schema):
     email: str
     company_name: str
+    alert_level: AlertLevel
+
+
+class AlertsIn(Schema):
+    alert_level: AlertLevel
 
 
 class OpportunityOut(Schema):
@@ -114,3 +120,15 @@ class PassageOut(Schema):
     document: str
     page: int
     topics: tuple[Topic, ...]
+
+
+class MarketGroupOut(Schema):
+    key: str
+    name: str
+    department: str | None
+    awarded_value: int
+    awarded_contracts: int
+    doubtful_contracts: int
+    open_value: int
+    open_bids: int
+    open_bids_without_value: int

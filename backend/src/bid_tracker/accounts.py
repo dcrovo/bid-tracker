@@ -25,12 +25,21 @@ class Purpose(StrEnum):
     SESSION = "session"
 
 
+class AlertLevel(StrEnum):
+    """Which new bids a person wants by email."""
+
+    NONE = "none"
+    FULL_FIT = "full_fit"  # only those that meet every preference
+    SECTOR = "sector"  # everything in the company's sector
+
+
 @dataclass(frozen=True, slots=True)
 class User:
     id: int
     email: str
     company_id: int
     company_name: str
+    alert_level: AlertLevel
 
 
 class Accounts:
@@ -100,19 +109,28 @@ class Accounts:
         with self._engine.connect() as connection:
             user_id = _owner(connection, session, Purpose.SESSION, now)
             row = connection.execute(
-                select(users.c.id, users.c.email, companies.c.id, companies.c.name)
+                select(users.c.id, users.c.email, companies.c.id, companies.c.name, users.c.alert_level)
                 .join(companies, companies.c.id == users.c.company_id)
                 .where(users.c.id == user_id)
             ).first()
-            return User(*row) if row else None
+            if row is None:
+                return None
+            user_id, email, company_id, company_name, alert_level = row
+            return User(user_id, email, company_id, company_name, AlertLevel(alert_level))
+
+    def choose_alerts(self, user_id: int, level: AlertLevel) -> None:
+        with self._engine.begin() as connection:
+            connection.execute(update(users).where(users.c.id == user_id).values(alert_level=level))
 
     def sign_out(self, session: str) -> None:
         with self._engine.begin() as connection:
             connection.execute(delete(access_tokens).where(access_tokens.c.token_hash == _fingerprint(session)))
 
-    def emails(self, company_id: int) -> list[str]:
-        """The people of a company who accepted their invitation."""
-        query = select(users.c.email).where(users.c.company_id == company_id, users.c.password_hash.is_not(None))
+    def recipients(self, company_id: int, level: AlertLevel) -> list[str]:
+        """The people of a company who chose this level and accepted their invitation."""
+        query = select(users.c.email).where(
+            users.c.company_id == company_id, users.c.alert_level == level, users.c.password_hash.is_not(None)
+        )
         with self._engine.connect() as connection:
             return list(connection.scalars(query.order_by(users.c.email)))
 

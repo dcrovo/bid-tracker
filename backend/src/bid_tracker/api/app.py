@@ -5,16 +5,18 @@ from datetime import UTC, datetime
 from typing import Annotated
 from urllib.error import URLError
 
-from fastapi import Cookie, Depends, FastAPI, HTTPException, Response, UploadFile, status
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import Engine
 
 from bid_tracker.accounts import SESSION_LIFETIME, Accounts, User
 from bid_tracker.api.schemas import (
+    AlertsIn,
     CriterionOut,
     DashboardOut,
     DecisionIn,
     DocumentOut,
     InvitationIn,
+    MarketGroupOut,
     MatchOut,
     OpportunityOut,
     PassageOut,
@@ -27,8 +29,17 @@ from bid_tracker.config import open_database
 from bid_tracker.documents.catalog import PublishedFile, organize
 from bid_tracker.documents.passages import find_passages
 from bid_tracker.documents.reader import ReadDocument, UnreadableFile, read
-from bid_tracker.domain.compliance import Assessment, CompanyProfile, Requirement, Source, assess, is_on_page
+from bid_tracker.domain.compliance import (
+    Assessment,
+    CompanyProfile,
+    Consortium,
+    Requirement,
+    Source,
+    assess,
+    is_on_page,
+)
 from bid_tracker.domain.matching import rank
+from bid_tracker.market import Dimension, Market
 from bid_tracker.secop.files import published_files
 from bid_tracker.secop.mapper import COLOMBIA
 from bid_tracker.store import Store, Workspace
@@ -42,6 +53,7 @@ def create_app(
 ) -> FastAPI:
     engine = engine or open_database()
     store, accounts = Store(engine), Accounts(engine)
+    market = Market(engine)
     app = FastAPI(title="IO Bid")
 
     def signed_in(session: Annotated[str | None, Cookie()] = None) -> User:
@@ -81,6 +93,10 @@ def create_app(
         if session:
             accounts.sign_out(session)
         response.delete_cookie(SESSION_COOKIE)
+
+    @app.put("/api/session/alerts", status_code=status.HTTP_204_NO_CONTENT)
+    def choose_alerts(body: AlertsIn, user: Annotated[User, Depends(signed_in)]) -> None:
+        accounts.choose_alerts(user.id, body.alert_level)
 
     @app.get("/api/dashboard")
     def dashboard(workspace: OwnWorkspace) -> DashboardOut:
@@ -142,6 +158,17 @@ def create_app(
         if not workspace.save_requirements(opportunity_id, body):
             raise _unknown("opportunity")
 
+    @app.get("/api/opportunities/{opportunity_id}/consortium")
+    def read_consortium(opportunity_id: str, workspace: OwnWorkspace) -> Consortium:
+        return workspace.consortium(opportunity_id)
+
+    @app.put("/api/opportunities/{opportunity_id}/consortium", status_code=status.HTTP_204_NO_CONTENT)
+    def save_consortium(opportunity_id: str, body: Consortium, workspace: OwnWorkspace) -> None:
+        if not {partner.name for partner in body.partners} <= workspace.partners().keys():
+            raise _unknown("partner")
+        if not workspace.save_consortium(opportunity_id, body):
+            raise _unknown("opportunity")
+
     @app.get("/api/opportunities/{opportunity_id}/assessment")
     def assessment(opportunity_id: str, workspace: OwnWorkspace) -> Assessment:
         pages = {document.name: document.pages for document in workspace.documents(opportunity_id)}
@@ -149,7 +176,7 @@ def create_app(
         def is_quoted(source: Source) -> bool:
             return is_on_page(source.quote, "".join(pages.get(source.document, ())[source.page - 1 : source.page]))
 
-        return assess(workspace.requirements(opportunity_id), workspace.profile(), is_quoted)
+        return assess(workspace.requirements(opportunity_id), workspace.bidders(opportunity_id), is_quoted)
 
     @app.get("/api/company/profile")
     def read_profile(workspace: OwnWorkspace) -> CompanyProfile:
@@ -159,6 +186,19 @@ def create_app(
     def save_profile(body: CompanyProfile, workspace: OwnWorkspace) -> CompanyProfile:
         workspace.save_profile(body)
         return body
+
+    @app.get("/api/company/partners")
+    def partners(workspace: OwnWorkspace) -> dict[str, CompanyProfile]:
+        return workspace.partners()
+
+    @app.put("/api/company/partners/{name:path}", status_code=status.HTTP_204_NO_CONTENT)
+    def save_partner(name: str, body: CompanyProfile, workspace: OwnWorkspace) -> None:
+        workspace.save_partner(name, body)
+
+    @app.delete("/api/company/partners/{name:path}", status_code=status.HTTP_204_NO_CONTENT)
+    def delete_partner(name: str, workspace: OwnWorkspace) -> None:
+        if not workspace.delete_partner(name):
+            raise _unknown("partner")
 
     @app.get("/api/company/documents")
     def company_documents(workspace: OwnWorkspace) -> list[DocumentOut]:
@@ -174,6 +214,17 @@ def create_app(
     def delete_company_document(name: str, workspace: OwnWorkspace) -> None:
         if not workspace.delete_document(name):
             raise _unknown("document")
+
+    @app.get("/api/market/{dimension}", dependencies=[Depends(signed_in)])
+    def market_groups(
+        dimension: Dimension,
+        contract_type: Annotated[list[str] | None, Query()] = None,
+        department: str | None = None,
+        year: int | None = None,
+    ) -> list[MarketGroupOut]:
+        """Money awarded in competitive processes, and money in open bids, for each group."""
+        groups = market.groups(dimension, datetime.now(COLOMBIA), contract_type or (), department, year)
+        return [MarketGroupOut.model_validate(group) for group in groups]
 
     @app.get("/api/settings")
     def read_settings(workspace: OwnWorkspace) -> SettingsSchema:

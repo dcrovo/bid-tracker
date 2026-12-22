@@ -14,6 +14,7 @@ OPPORTUNITY = Opportunity(
     title="Construcción de vías",
     description="Mejoramiento de placa huella",
     entity="Municipio",
+    entity_code="700",
     entity_tax_id="1",
     department="Quindío",
     city="Armenia",
@@ -65,6 +66,10 @@ class MatchTest(unittest.TestCase):
 
     def test_empty_preferences_accept_anything(self):
         self.assertEqual(match(OPPORTUNITY, CompanySettings(contract_types=("Obra",))).score, 100)
+
+    def test_a_company_without_contract_types_can_reach_a_full_fit(self):
+        by_keyword = CompanySettings(keywords=SETTINGS.keywords)
+        self.assertTrue(match(OPPORTUNITY, by_keyword).is_full)
 
     def test_ranks_by_fit_then_deadline(self):
         later = replace(OPPORTUNITY, id="later", deadline=OPPORTUNITY.deadline + timedelta(days=1))

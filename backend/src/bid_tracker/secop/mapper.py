@@ -36,6 +36,7 @@ def _to_opportunity(row: Row) -> Opportunity:
         title=_without_phases(row["nombre_del_procedimiento"]),
         description=row["descripci_n_del_procedimiento"],
         entity=row["entidad"],
+        entity_code=row["codigo_entidad"],
         entity_tax_id=row["nit_entidad"],
         department=row["departamento_entidad"],
         city=row["ciudad_entidad"],

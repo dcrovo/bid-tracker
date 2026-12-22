@@ -2,7 +2,7 @@ from datetime import timedelta
 
 import pytest
 
-from bid_tracker.accounts import INVITATION_LIFETIME, LOCK_TIME, MAX_FAILED_SIGN_INS, SESSION_LIFETIME
+from bid_tracker.accounts import INVITATION_LIFETIME, LOCK_TIME, MAX_FAILED_SIGN_INS, SESSION_LIFETIME, AlertLevel
 from tests.test_store import NOW
 
 EMAIL = "ana@app.test"
@@ -39,7 +39,7 @@ def test_a_new_password_closes_earlier_sessions(accounts, workspace, session):
 def test_nobody_enters_before_accepting(accounts, workspace):
     accounts.invite(workspace.company_id, EMAIL, NOW)
     assert accounts.sign_in(EMAIL, "", NOW) is None
-    assert accounts.emails(workspace.company_id) == []
+    assert accounts.recipients(workspace.company_id, AlertLevel.FULL_FIT) == []
 
 
 def test_locks_the_account_after_repeated_failures(accounts, session):

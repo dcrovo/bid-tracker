@@ -23,11 +23,13 @@ def match(opportunity: Opportunity, settings: CompanySettings) -> Match | None:
     if not keywords and not has_contract_type:
         return None
 
+    # A keyword alone is a weaker sign, unless the company searches only by keyword.
+    is_exact = has_contract_type or not settings.contract_types
     return Match(
         opportunity=opportunity,
         matched_keywords=keywords,
         criteria=(
-            Criterion("sector", Outcome.MET, SECTOR_POINTS if has_contract_type else SECTOR_POINTS // 2, SECTOR_POINTS),
+            Criterion("sector", Outcome.MET, SECTOR_POINTS if is_exact else SECTOR_POINTS // 2, SECTOR_POINTS),
             _criterion("department", _preference(opportunity.department, settings.departments), DEPARTMENT_POINTS),
             _criterion("value", _value_outcome(opportunity.estimated_value, settings), VALUE_POINTS),
             _criterion("modality", _modality_outcome(opportunity.modality, settings.modalities), MODALITY_POINTS),
