@@ -1,14 +1,48 @@
-node_modules
-.next
-out
-dist
-.env*.local
+# Secrets. Only the example, which has no values, belongs in git.
 .env
-*.tsbuildinfo
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
+.env.*
+!.env.example
+*.pem
+*.key
 
-# Real tender files and company papers used to test on this computer. Never commit them.
+# Company papers and real tender files. Tests use invented data.
 /test_data/
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.xlsm
+*.zip
+*.rar
+*.7z
+
+# Local databases and logs
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.log
+*.log.*
+
+# Dependencies
+node_modules/
+.venv/
+
+# Build output and caches
+.angular/
+.next/
+dist/
+out/
+coverage/
+__pycache__/
+*.egg-info/
+*.tsbuildinfo
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Editors and operating systems
+.idea/
+.vscode/settings.json
+.DS_Store
