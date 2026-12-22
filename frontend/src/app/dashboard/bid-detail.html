@@ -2,6 +2,30 @@
 <h2>{{ bid.title }}</h2>
 <p class="entity">{{ bid.entity }}</p>
 
+<div class="decision">
+  <button
+    type="button"
+    class="interested"
+    [attr.aria-pressed]="match().decision === 'interested'"
+    (click)="decide.emit('interested')"
+  >
+    Me interesa <kbd>M</kbd>
+  </button>
+  <button
+    type="button"
+    [attr.aria-pressed]="match().decision === 'discarded'"
+    (click)="decide.emit('discarded')"
+  >
+    Descartar <kbd>X</kbd>
+  </button>
+</div>
+
+@if (bid.isLimitedToRegistered) {
+  <p class="notice">{{ limitedNotice }}</p>
+} @else if (bid.stage === 'interest') {
+  <p class="notice">{{ interestNotice }}</p>
+}
+
 <dl class="facts">
   <div class="deadline">
     <dt>{{ deadlineLabels[bid.stage] }}</dt>

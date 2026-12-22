@@ -92,3 +92,53 @@ a {
   font-weight: 600;
   text-decoration: none;
 }
+
+.decision {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.decision button {
+  flex: 1;
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: none;
+}
+
+.decision button:hover {
+  border-color: var(--bronze);
+}
+
+.decision [aria-pressed='true'] {
+  background: var(--surface-raised);
+  border-color: var(--text-muted);
+}
+
+.decision .interested[aria-pressed='true'] {
+  background: var(--bronze);
+  border-color: var(--bronze);
+  color: var(--background);
+}
+
+kbd {
+  margin-left: 0.4rem;
+  font: inherit;
+  font-size: 0.75rem;
+  opacity: 0.65;
+}
+
+.notice {
+  margin-top: 1rem;
+  padding-left: 0.8rem;
+  border-left: 1px solid var(--urgent);
+  color: var(--urgent);
+  font-size: 0.9rem;
+}
+
+@media (hover: none) {
+  kbd {
+    display: none;
+  }
+}

@@ -39,6 +39,16 @@ small {
   font-weight: 600;
 }
 
+.preferences {
+  margin-top: 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bronze);
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -47,7 +57,7 @@ small {
 }
 
 .filters input[type='search'] {
-  flex: 1 1 18rem;
+  flex: 1 1 14rem;
 }
 
 .filters input[type='search'],
@@ -60,13 +70,20 @@ select {
   background: var(--surface);
 }
 
+.filters select {
+  flex: 0 1 12rem;
+}
+
 .scope {
   display: flex;
+  max-width: 100%;
+  overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 4px;
 }
 
 .scope button {
+  white-space: nowrap;
   padding: 0.6rem 0.9rem;
   border: 0;
   background: none;

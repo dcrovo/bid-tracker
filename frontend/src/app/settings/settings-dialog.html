@@ -1,0 +1,89 @@
+<dialog #dialog aria-labelledby="settings-title">
+  <h2 id="settings-title">Qué buscamos</h2>
+  @if (draft(); as draft) {
+    <div class="sentence">
+      <p>
+        Contratos de
+        <app-tag-list
+          label="Tipo de contrato"
+          [suggestions]="contractTypes"
+          [tags]="draft.contractTypes"
+          (tagsChange)="change({ contractTypes: $event })"
+        />
+        o que mencionen
+        <app-tag-list
+          label="Palabra clave"
+          [tags]="draft.keywords"
+          (tagsChange)="change({ keywords: $event })"
+        />
+      </p>
+      <p>
+        pero nunca
+        <app-tag-list
+          label="Palabra excluida"
+          [tags]="draft.excludedKeywords"
+          (tagsChange)="change({ excludedKeywords: $event })"
+        />
+      </p>
+      <p>
+        De preferencia en
+        <app-tag-list
+          label="Departamento"
+          emptyText="cualquier lugar"
+          [tags]="draft.departments"
+          (tagsChange)="change({ departments: $event })"
+        />
+      </p>
+      <p>
+        por
+        <app-tag-list
+          label="Modalidad"
+          emptyText="cualquier modalidad"
+          [suggestions]="modalities"
+          [tags]="draft.modalities"
+          (tagsChange)="change({ modalities: $event })"
+        />
+      </p>
+      <p>
+        entre
+        <input
+          type="number"
+          min="0"
+          aria-label="Valor mínimo en millones"
+          placeholder="0"
+          [value]="inMillions(draft.minValue)"
+          (input)="change({ minValue: fromMillions($any($event.target).value) })"
+        />
+        y
+        <input
+          type="number"
+          min="0"
+          aria-label="Valor máximo en millones"
+          placeholder="sin tope"
+          [value]="inMillions(draft.maxValue)"
+          (input)="change({ maxValue: fromMillions($any($event.target).value) })"
+        />
+        millones de pesos.
+      </p>
+    </div>
+  } @else if (stored.error()) {
+    <p>
+      No pudimos cargar tus preferencias.
+      <button type="button" (click)="stored.reload()">Intentar de nuevo</button>
+    </p>
+  }
+  @if (problem() ?? (hasFailed() ? 'No pudimos guardar. Intenta de nuevo.' : null); as message) {
+    <p class="problem" role="alert">{{ message }}</p>
+  }
+  <footer>
+    <button type="button" (click)="close()">Cancelar</button>
+    <button
+      type="button"
+      class="primary"
+      [disabled]="!draft() || problem() || isSaving()"
+      (click)="save()"
+    >
+      Guardar preferencias
+    </button>
+  </footer>
+</dialog>

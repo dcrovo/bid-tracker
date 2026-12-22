@@ -3,21 +3,33 @@
     <h1>{{ fullFit().length | number }} licitaciones cumplen todas tus preferencias</h1>
     <p>
       <b>{{ urgentCount() | number }} cierran en {{ urgentDays }} días o menos.</b>
+      @if (newCount()) {
+        <b>{{ newCount() | number }} llegaron en la última consulta.</b>
+      }
+      @if (limitedCount()) {
+        En {{ limitedCount() | number }} solo participan empresas que ya manifestaron interés.
+      }
       Las elegimos entre {{ data.value().openCount | number }} abiertas en SECOP II, consultado el
       {{ data.value().refreshedAt | date: "d 'de' MMMM, h:mm a" : '-0500' }}
     </p>
+    <button type="button" class="preferences" (click)="settings.open()">
+      Cambiar qué buscamos
+    </button>
   </section>
 
   <app-skyline [matches]="filtered()" [(selected)]="selected" [(selectedDay)]="day" />
 
   <form class="filters" (submit)="$event.preventDefault()">
-    <div class="scope" role="group" aria-label="Encaje">
-      <button type="button" [attr.aria-pressed]="onlyFullFit()" (click)="onlyFullFit.set(true)">
-        Encaje total
-      </button>
-      <button type="button" [attr.aria-pressed]="!onlyFullFit()" (click)="onlyFullFit.set(false)">
-        Todo tu sector
-      </button>
+    <div class="scope" role="group" aria-label="Mostrar">
+      @for (option of scopes; track option.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="scope() === option.id"
+          (click)="scope.set(option.id)"
+        >
+          {{ option.label }}
+        </button>
+      }
     </div>
     <input
       type="search"
@@ -99,7 +111,7 @@
       }
     </ol>
     @if (selected(); as match) {
-      <app-bid-detail [match]="match" />
+      <app-bid-detail [match]="match" (decide)="decide(match, $event)" />
     }
   </div>
 } @else if (data.error()) {
@@ -110,3 +122,4 @@
 } @else {
   <p class="message">Consultando licitaciones…</p>
 }
+<app-settings-dialog #settings (saved)="data.reload()" />

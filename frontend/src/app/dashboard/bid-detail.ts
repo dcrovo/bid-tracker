@@ -1,6 +1,14 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, input } from '@angular/core';
-import { CRITERION_LABELS, DEADLINE_LABELS, Match, Outcome } from './dashboard.model';
+import { Component, input, output } from '@angular/core';
+import {
+  CRITERION_LABELS,
+  DEADLINE_LABELS,
+  Decision,
+  INTEREST_NOTICE,
+  LIMITED_NOTICE,
+  Match,
+  Outcome,
+} from './dashboard.model';
 
 const OUTCOME_LABELS: Record<Outcome, string> = {
   met: 'Cumple',
@@ -16,8 +24,11 @@ const OUTCOME_LABELS: Record<Outcome, string> = {
 })
 export class BidDetail {
   readonly match = input.required<Match>();
+  readonly decide = output<Decision>();
 
   protected readonly criterionLabels = CRITERION_LABELS;
   protected readonly deadlineLabels = DEADLINE_LABELS;
   protected readonly outcomeLabels = OUTCOME_LABELS;
+  protected readonly limitedNotice = LIMITED_NOTICE;
+  protected readonly interestNotice = INTEREST_NOTICE;
 }

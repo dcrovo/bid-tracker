@@ -71,6 +71,7 @@ polygon.full-fit {
 }
 
 polygon.interest,
+polygon.interest_closed,
 polygon.draft {
   fill: var(--background);
 }
@@ -87,7 +88,7 @@ polygon.focused {
   stroke: var(--text);
 }
 
-polygon.focused:not(.interest, .draft) {
+polygon.focused:not(.interest, .interest_closed, .draft) {
   fill: url(#floors-light);
 }
 
