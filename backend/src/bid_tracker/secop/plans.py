@@ -13,13 +13,31 @@ from bid_tracker.secop.client import FetchJson, Row, all_rows, fetch_json
 
 PLANS_URL = "https://www.datos.gov.co/resource/b6m4-qgqv.json"
 PURCHASES_URL = "https://www.datos.gov.co/resource/9sue-ezhx.json"
+UNDEFINED = "No Definido"
 NOT_COMPETITIVE = (
     "CONTRATACION DIRECTA",
     "CONTRATACION DIRECTA (CON OFERTAS)",
     "CONTRATACION REGIMEN ESPECIAL",
     "SOLICITUD DE INFORMACION A LOS PROVEEDORES",
-    "No Definido",
+    UNDEFINED,
 )
+# When the modality is undefined, the cause of many purchases still tells it. These are the
+# competitive ones. When both are given they sometimes disagree, and the modality wins.
+MODALITY_BY_CAUSE = {
+    "CCE-02-Licitacion_Publica": "LICITACION PUBLICA",
+    "CCE-03-Concurso_Meritos_Con_Lista_Corta": "CONCURSO DE MERITOS CON PRECALIFICACION",
+    "CCE-04-Concurso_Meritos_Sin_Lista_Corta": "CONCURSO DE MERITOS ABIERTO",
+    "CCE-06-Seleccion_Abreviada_Menor_Cuantia": "SELECCION ABREVIADA DE MENOR CUANTIA",
+    "CCE-07-Seleccion_Abreviada_Subasta": "SELECCION ABREVIADA CON SUBASTA INVERSA",
+    "CCE-10-Minima_Cuantia": "MINIMA CUANTIA",
+    "CCE-15-Procedimiento_Publicidad_with_ProposalsPhase": "CONTRATACION REGIMEN ESPECIAL (CON OFERTAS)",
+    "CCE-17-Licitacion_Publica_Obra_Publica": "LICITACION PUBLICA (OBRA PUBLICA)",
+    "CCE-18-Seleccion_Abreviada_Menor_Cuantia_Sin_Manifestacion_Interes": (
+        "SELECCION ABREVIADA DE MENOR CUANTIA SIN MANIFESTACION DE INTERES"
+    ),
+    "CCE-19-Concurso_Meritos_Con_Lista_Corta_1Sobre": "CONCURSO DE MERITOS CON PRECALIFICACION",
+    "CCE-20-Concurso_Meritos_Sin_Lista_Corta_1Sobre": "CONCURSO DE MERITOS ABIERTO",
+}
 MONTHS = (
     "enero",
     "febrero",
@@ -82,12 +100,14 @@ def plans(year: int, fetch: FetchJson = fetch_json) -> Iterator[Plan]:
 def planned_purchases(year: int, fetch: FetchJson = fetch_json) -> list[PlannedPurchase]:
     """The competitive purchases of a year. SECOP repeats some; the newest copy wins."""
     excluded = ", ".join(f"'{modality}'" for modality in NOT_COMPETITIVE)
+    causes = ", ".join(f"'{cause}'" for cause in MODALITY_BY_CAUSE)
     rows = all_rows(
         PURCHASES_URL,
         fetch,
         select="id, fecha_version, fecha_esperada_de_recepcion, codigo_entidad, nombre_entidad, descripcion, "
-        "modalidad, categorias_unspsc, valor_total_esperado",
-        where=f"annio = {year} and modalidad not in ({excluded})",
+        "modalidad, causal_de_contratacion, categorias_unspsc, valor_total_esperado",
+        where=f"annio = {year} and (modalidad not in ({excluded}) "
+        f"or (modalidad = '{UNDEFINED}' and causal_de_contratacion in ({causes})))",
         order=":id",
     )
     newest: dict[str, Row] = {}
@@ -98,6 +118,8 @@ def planned_purchases(year: int, fetch: FetchJson = fetch_json) -> list[PlannedP
 
 
 def _to_purchase(row: Row, year: int) -> PlannedPurchase:
+    declared = row["modalidad"]
+    modality = MODALITY_BY_CAUSE[row["causal_de_contratacion"]] if declared == UNDEFINED else declared
     month = normalize(row.get("fecha_esperada_de_recepcion", ""))
     return PlannedPurchase(
         id=row["id"],
@@ -106,15 +128,15 @@ def _to_purchase(row: Row, year: int) -> PlannedPurchase:
         entity_code=row["codigo_entidad"],
         entity=row["nombre_entidad"].strip(),
         description=row.get("descripcion", "").strip(),
-        modality=row["modalidad"],
-        contract_type=_contract_type(row),
+        modality=modality,
+        contract_type=_contract_type(row, modality),
         value=round(Decimal(row.get("valor_total_esperado", 0))) or None,
     )
 
 
-def _contract_type(row: Row) -> str:
+def _contract_type(row: Row, modality: str) -> str:
     """Plans do not say the type. Deduce the ones the modality or the UNSPSC codes make clear."""
-    if normalize(row["modalidad"]).startswith("concurso de meritos"):
+    if modality.startswith("CONCURSO DE MERITOS"):
         return "Interventoría" if "interventoria" in normalize(row.get("descripcion", "")) else "Consultoría"
     codes = UNSPSC_CODE.findall(row.get("categorias_unspsc", ""))
     return "Obra" if any(code.startswith(CONSTRUCTION_SEGMENT) for code in codes) else "No Definido"

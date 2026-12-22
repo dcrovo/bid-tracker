@@ -144,6 +144,7 @@ def purchase(name, **changes):
         "nombre_entidad": "Entidad 700",
         "descripcion": "Vía",
         "modalidad": "LICITACION PUBLICA (OBRA PUBLICA)",
+        "causal_de_contratacion": "CCE-17-Licitacion_Publica_Obra_Publica",
         "categorias_unspsc": "72141000;81101500",
         "valor_total_esperado": "1000.0",
     } | changes
@@ -165,12 +166,20 @@ def plans_of(purchases, limit="490000000"):
 
 
 def test_planned_money_stays_apart_and_says_how_many_entities_it_covers(market):
-    review = {"modalidad": "CONCURSO DE MERITOS ABIERTO", "descripcion": "Interventoría de la vía"}
+    review = {
+        "modalidad": "CONCURSO DE MERITOS ABIERTO",
+        "descripcion": "Interventoría de la vía",
+    }
     purchases = [
         purchase("road", valor_total_esperado="1.0"),
         purchase("road", fecha_version="2026-12-05"),
         purchase("review", valor_total_esperado="0", **review),
-        purchase("typo", modalidad="MINIMA CUANTIA", valor_total_esperado=str(6 * BILLION), categorias_unspsc="4323"),
+        purchase(
+            "typo",
+            modalidad="MINIMA CUANTIA",
+            valor_total_esperado=str(6 * BILLION),
+            categorias_unspsc="4323",
+        ),
     ]
     import_plans(market, NOW, plans_of(purchases))
 
@@ -187,6 +196,17 @@ def test_planned_money_stays_apart_and_says_how_many_entities_it_covers(market):
     assert (road.month, road.contract_type, road.value_warning) == (3, "Obra", None)
     assert review.contract_type == "Interventoría"
     assert market.planned(10, department="Huila") == []
+
+
+def test_an_undefined_modality_is_read_from_the_cause(market):
+    cause = "CCE-06-Seleccion_Abreviada_Menor_Cuantia"
+    undefined = purchase("undefined", modalidad="No Definido", causal_de_contratacion=cause)
+    declared = purchase("declared", causal_de_contratacion=cause)
+    import_plans(market, NOW, plans_of([undefined, declared]))
+    assert {item.id: item.modality for item in market.planned(10)} == {
+        "undefined": "SELECCION ABREVIADA DE MENOR CUANTIA",
+        "declared": "LICITACION PUBLICA (OBRA PUBLICA)",
+    }
 
 
 def test_a_planned_minima_cuantia_over_its_limit_is_not_added(market):
