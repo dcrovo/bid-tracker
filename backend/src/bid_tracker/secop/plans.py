@@ -81,6 +81,7 @@ class PlannedPurchase:
     value: int | None
     department: str = "No Definido"
     value_warning: str | None = None
+    is_value_doubtful: bool = False  # listed, but not added to the totals
 
 
 def plans(year: int, fetch: FetchJson = fetch_json) -> Iterator[Plan]:

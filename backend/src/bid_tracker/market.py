@@ -11,7 +11,7 @@ from sqlalchemy import ColumnElement, Engine, case, delete, func, insert, select
 from bid_tracker.database import market_entities, market_totals, planned_purchases, purchase_plans
 from bid_tracker.domain.models import Opportunity, Stage
 from bid_tracker.domain.text import normalize
-from bid_tracker.domain.value_check import plan_warning, value_warning
+from bid_tracker.domain.value_check import plan_contradiction, plan_notice, value_warning
 from bid_tracker.secop.contracts import Entity, Total, TotalKey
 from bid_tracker.secop.plans import Plan, PlannedPurchase
 from bid_tracker.store import Store
@@ -193,15 +193,18 @@ class Market:
         places = {plan.entity_code: plan.department for plan in plans} | places
         limits = {plan.entity_code: plan.menor_cuantia_limit for plan in plans if plan.menor_cuantia_limit}
         check = self._value_checker()
-        rows = [
-            asdict(purchase)
-            | {
-                "department": places.get(purchase.entity_code, "No Definido"),
-                "value_warning": check(purchase.entity_code, purchase.modality, purchase.value)
-                or plan_warning(purchase.value, purchase.modality, limits.get(purchase.entity_code)),
-            }
-            for purchase in purchases
-        ]
+        rows = []
+        for purchase in purchases:
+            code, about = purchase.entity_code, (purchase.value, purchase.modality, limits.get(purchase.entity_code))
+            doubt = check(code, purchase.modality, purchase.value) or plan_contradiction(*about)
+            rows.append(
+                asdict(purchase)
+                | {
+                    "department": places.get(code, "No Definido"),
+                    "value_warning": doubt or plan_notice(*about),
+                    "is_value_doubtful": doubt is not None,
+                }
+            )
         with self._engine.begin() as connection:
             connection.execute(delete(planned_purchases))
             if rows:
@@ -258,7 +261,7 @@ class Market:
         department: str | None,
     ) -> None:
         key, value = PLANNED_KEY_COLUMNS[dimension], planned_purchases.c.value
-        is_doubtful = planned_purchases.c.value_warning.is_not(None)
+        is_doubtful = planned_purchases.c.is_value_doubtful
         query = (
             select(
                 key,

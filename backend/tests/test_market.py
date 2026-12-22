@@ -211,12 +211,21 @@ def test_an_undefined_modality_is_read_from_the_cause(market):
 
 def test_a_planned_minima_cuantia_over_its_limit_is_not_added(market):
     minima = {"modalidad": "MINIMA CUANTIA"}
-    fits = purchase("fits", valor_total_esperado="50000000", **minima)
+    fits = purchase("fits", valor_total_esperado="49000000", **minima)
     contradicts = purchase("contradicts", valor_total_esperado="618000000", **minima)
     import_plans(market, NOW, plans_of([fits, contradicts]))
     first, second = market.planned(10)
     assert "esa modalidad llega hasta 49 millones de pesos" in first.value_warning
     assert second.value_warning is None
+
+
+def test_a_value_slightly_over_the_limit_is_added_with_a_warning(market):
+    menor = purchase("menor", modalidad="SELECCION ABREVIADA DE MENOR CUANTIA", valor_total_esperado="1800000000")
+    import_plans(market, NOW, plans_of([menor]))
+    [item] = market.planned(10)
+    assert "Supera el límite de menor cuantía (490 millones de pesos)" in item.value_warning
+    assert not item.is_value_doubtful
+    assert by_key(market.groups(Dimension.YEAR, NOW))["2027"].planned == BidTotal(value=1_800_000_000, bids=1)
 
 
 def test_only_the_months_ahead_count_once_the_year_has_started(market):

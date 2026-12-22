@@ -161,6 +161,7 @@ class PlannedPurchaseOut(Schema):
     contract_type: str
     value: int | None
     value_warning: str | None
+    is_value_doubtful: bool
 
 
 class PlannedOut(Schema):

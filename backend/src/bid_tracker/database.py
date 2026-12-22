@@ -5,7 +5,7 @@ Opportunities and market totals are public and shared. Everything else belongs t
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, BigInteger, Column, DateTime, ForeignKey, Integer, MetaData, String, Table
+from sqlalchemy import JSON, BigInteger, Boolean, Column, DateTime, ForeignKey, Integer, MetaData, String, Table
 
 metadata = MetaData()
 
@@ -58,6 +58,7 @@ planned_purchases = Table(
     Column("contract_type", String, nullable=False),
     Column("value", BigInteger),
     Column("value_warning", String),
+    Column("is_value_doubtful", Boolean, nullable=False),
 )
 companies = Table(
     "companies",
