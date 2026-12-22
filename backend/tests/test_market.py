@@ -4,6 +4,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
+from bid_tracker import texts
 from bid_tracker.domain.models import Stage
 from bid_tracker.import_market import import_market, import_plans
 from bid_tracker.market import BidTotal, Dimension, Market, PlanCoverage
@@ -111,8 +112,7 @@ def test_a_large_value_needs_evidence_to_be_doubted(market):
 
     # The entity has awarded 5,000 million pesos.
     [reason] = warnings(2_470 * BILLION).values()
-    assert "2,47 billones de pesos. Es 494 veces" in reason
-    assert "desde 2025 (5.000 millones de pesos)" in reason
+    assert all(fact in reason for fact in ("2,47 billones", "494", "2025", "5.000 millones"))
     assert warnings(2_470 * BILLION, modality="Licitación pública") == {}
     assert warnings(2_470 * BILLION, entity_code="unknown") == {}
     assert warnings(15 * BILLION) == {}
@@ -192,7 +192,7 @@ def test_planned_money_stays_apart_and_says_how_many_entities_it_covers(market):
     assert market.coverage() == PlanCoverage(year=2027, entities=1, entities_the_year_before=2)
 
     typo, road, review = market.planned(10)
-    assert "su límite de mínima cuantía (49 millones de pesos)" in typo.value_warning
+    assert texts.OWN_LIMIT in typo.value_warning and "49 millones" in typo.value_warning
     assert (road.month, road.contract_type, road.value_warning) == (3, "Obra", None)
     assert review.contract_type == "Interventoría"
     assert market.planned(10, department="Huila") == []
@@ -215,7 +215,9 @@ def test_a_planned_minima_cuantia_over_its_limit_is_not_added(market):
     contradicts = purchase("contradicts", valor_total_esperado="618000000", **minima)
     import_plans(market, NOW, plans_of([fits, contradicts]))
     first, second = market.planned(10)
-    assert "esa modalidad llega hasta 49 millones de pesos" in first.value_warning
+    assert first.value_warning == texts.PLAN_CONTRADICTS_ITSELF.format(
+        value="618 millones de pesos", limit="49 millones de pesos"
+    )
     assert second.value_warning is None
 
 
@@ -223,7 +225,7 @@ def test_a_value_slightly_over_the_limit_is_added_with_a_warning(market):
     menor = purchase("menor", modalidad="SELECCION ABREVIADA DE MENOR CUANTIA", valor_total_esperado="1800000000")
     import_plans(market, NOW, plans_of([menor]))
     [item] = market.planned(10)
-    assert "Supera el límite de menor cuantía (490 millones de pesos)" in item.value_warning
+    assert item.value_warning == texts.PLAN_OVER_LIMIT.format(kind=texts.KIND_MENOR, limit="490 millones de pesos")
     assert not item.is_value_doubtful
     assert by_key(market.groups(Dimension.YEAR, NOW))["2027"].planned == BidTotal(value=1_800_000_000, bids=1)
 
@@ -237,7 +239,7 @@ def test_only_the_months_ahead_count_once_the_year_has_started(market):
 
 @pytest.mark.parametrize(
     ("limit", "text"),
-    [("490000000", "su límite de menor cuantía (490 millones"), ("999999999999", "el límite usual de menor cuantía")],
+    [("490000000", texts.OWN_LIMIT), ("999999999999", texts.USUAL_LIMIT)],
 )
 def test_warnings_use_the_limit_of_the_entity_when_it_is_believable(market, limit, text):
     import_plans(market, NOW, plans_of([], limit))

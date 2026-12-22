@@ -11,6 +11,8 @@ from openpyxl import load_workbook
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
+from bid_tracker import texts
+
 MAX_UNPACKED_BYTES = 300_000_000
 MAX_ARCHIVE_FILES = 200
 
@@ -38,13 +40,13 @@ def read(name: str, content: bytes) -> list[ReadDocument]:
             return [_read_one(inner_name, inner) for inner_name, inner in _unpack(content)]
         return [_read_one(name, content)]
     except (BadZipFile, PyPdfError, KeyError, ValueError, OSError) as error:
-        raise UnreadableFile("El archivo está dañado o protegido con contraseña.") from error
+        raise UnreadableFile(texts.FILE_DAMAGED) from error
 
 
 def _read_one(name: str, content: bytes) -> ReadDocument:
     extract = EXTRACTORS.get(_extension(name))
     if extract is None:
-        raise UnreadableFile("Por ahora leemos PDF, Word (.docx), Excel (.xlsx, .xlsm) y ZIP.")
+        raise UnreadableFile(texts.FILE_UNSUPPORTED)
     return ReadDocument(name, len(content), tuple(page.strip() for page in extract(content)))
 
 
@@ -84,7 +86,7 @@ def _open_archive(content: bytes) -> ZipFile:
     """Refuse archives that would unpack to an unreasonable size."""
     archive = ZipFile(BytesIO(content))
     if sum(item.file_size for item in archive.infolist()) > MAX_UNPACKED_BYTES:
-        raise UnreadableFile("El archivo comprimido es demasiado grande.")
+        raise UnreadableFile(texts.ZIP_TOO_LARGE)
     return archive
 
 
@@ -92,6 +94,6 @@ def _unpack(content: bytes) -> Iterator[tuple[str, bytes]]:
     with _open_archive(content) as archive:
         items = [item for item in archive.infolist() if _extension(item.filename) in EXTRACTORS]
         if not items or len(items) > MAX_ARCHIVE_FILES:
-            raise UnreadableFile("El ZIP no tiene archivos que podamos leer, o tiene demasiados.")
+            raise UnreadableFile(texts.ZIP_UNUSABLE)
         for item in items:
             yield item.filename, archive.read(item)

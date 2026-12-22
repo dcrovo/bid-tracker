@@ -8,6 +8,7 @@ from urllib.error import URLError
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import Engine
 
+from bid_tracker import texts
 from bid_tracker.accounts import SESSION_LIFETIME, Accounts, User
 from bid_tracker.api.schemas import (
     AlertsIn,
@@ -15,7 +16,9 @@ from bid_tracker.api.schemas import (
     DashboardOut,
     DecisionIn,
     DocumentOut,
+    InvitationCheckIn,
     InvitationIn,
+    InvitationOut,
     MarketGroupOut,
     MatchOut,
     OpportunityOut,
@@ -63,7 +66,7 @@ def create_app(
     def signed_in(session: Annotated[str | None, Cookie()] = None) -> User:
         user = accounts.user_of(session, datetime.now(UTC)) if session else None
         if user is None:
-            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Inicia sesión para continuar.")
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, texts.SIGN_IN_NEEDED)
         return user
 
     def own_workspace(user: Annotated[User, Depends(signed_in)]) -> Workspace:
@@ -75,18 +78,23 @@ def create_app(
     def sign_in(body: SignInIn, response: Response) -> None:
         session = accounts.sign_in(body.email, body.password, datetime.now(UTC))
         if session is None:
-            raise HTTPException(
-                status.HTTP_401_UNAUTHORIZED,
-                "El correo o la contraseña no coinciden. Tras varios intentos hay que esperar 15 minutos.",
-            )
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, texts.SIGN_IN_FAILED)
         _remember(response, session)
 
     @app.post("/api/invitation", status_code=status.HTTP_204_NO_CONTENT)
     def accept_invitation(body: InvitationIn, response: Response) -> None:
         session = accounts.accept(body.invitation, body.password, datetime.now(UTC))
         if session is None:
-            raise HTTPException(status.HTTP_410_GONE, "Esta invitación venció o ya se usó. Pide una nueva.")
+            raise HTTPException(status.HTTP_410_GONE, texts.INVITATION_INVALID)
         _remember(response, session)
+
+    @app.post("/api/invitation/check")
+    def check_invitation(body: InvitationCheckIn) -> InvitationOut:
+        """Who invites and whom, before choosing a password. The secret stays out of the address and the logs."""
+        invited = accounts.invited(body.invitation, datetime.now(UTC))
+        if invited is None:
+            raise HTTPException(status.HTTP_410_GONE, texts.INVITATION_INVALID)
+        return InvitationOut.model_validate(invited)
 
     @app.get("/api/session")
     def current_user(user: Annotated[User, Depends(signed_in)]) -> UserOut:
@@ -134,7 +142,7 @@ def create_app(
         try:
             found = organize(list_files(opportunity_id))
         except (URLError, TimeoutError) as error:
-            raise HTTPException(status.HTTP_502_BAD_GATEWAY, "SECOP no respondió. Intenta de nuevo.") from error
+            raise HTTPException(status.HTTP_502_BAD_GATEWAY, texts.SECOP_UNAVAILABLE) from error
         return [PublishedFileOut.model_validate(file) for file in found]
 
     @app.get("/api/opportunities/{opportunity_id}/documents")
@@ -288,7 +296,7 @@ def _read_upload(file: UploadFile) -> list[ReadDocument]:
     """Read the text of a file. The file itself is not kept."""
     content = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(content) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "El archivo supera los 50 MB.")
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, texts.FILE_TOO_LARGE)
     try:
         return read(file.filename or "", content)
     except UnreadableFile as error:

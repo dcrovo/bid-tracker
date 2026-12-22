@@ -1,9 +1,10 @@
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
+from bid_tracker import texts
 from bid_tracker.accounts import Accounts
 from bid_tracker.api.app import create_app
 from bid_tracker.secop.mapper import COLOMBIA
@@ -68,11 +69,21 @@ def test_everything_needs_a_session(client):
         (method, path.replace("{opportunity_id}", OPPORTUNITY.id).replace("{name}", "a"))
         for path, methods in client.get("/openapi.json").json()["paths"].items()
         for method in methods
-        if path != "/api/invitation" and (method, path) not in {("post", "/api/session"), ("delete", "/api/session")}
+        if not path.startswith("/api/invitation")
+        and (method, path) not in {("post", "/api/session"), ("delete", "/api/session")}
     }
     client.cookies.clear()
     assert len(paths) >= 12
     assert {client.request(method, path).status_code for method, path in paths} == {401}
+
+
+def test_shows_who_invites_until_the_invitation_is_used(engine, store):
+    invitation = Accounts(engine).invite(store.add_company("Camod").company_id, "ana@camod.test", datetime.now(UTC))
+    client = TestClient(create_app(engine), base_url="https://testserver")
+    url, body = "/api/invitation/check", {"invitation": invitation}
+    assert client.post(url, json=body).json() == {"email": "ana@camod.test", "companyName": "Camod"}
+    client.post("/api/invitation", json=body | {"password": PASSWORD})
+    assert client.post(url, json=body).status_code == 410
 
 
 def test_signs_in_and_out(client):
@@ -154,7 +165,7 @@ def test_assesses_a_consortium_with_a_partner(client, engine):
     assert client.put("/api/company/partners/Socia", json=profile).status_code == 204
     assert client.put(f"{url}/consortium", json=consortium).status_code == 204
     assert client.get(f"{url}/consortium").json() == consortium
-    assert "integrantes" in client.get(f"{url}/assessment").json()["findings"][0]["explanation"]
+    assert texts.ACCOUNTS_ADDED_UP in client.get(f"{url}/assessment").json()["findings"][0]["explanation"]
 
     other = join(engine, "Otra")
     assert other.get("/api/company/partners").json() == {}

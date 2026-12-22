@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from bid_tracker import texts
 from bid_tracker.domain.money import grouped, pesos
 from bid_tracker.domain.text import normalize
 
@@ -25,11 +26,14 @@ def value_warning(
     kind, limit = _limit(modality, own_limit)
     if not value or not limit or not awarded or value <= max(limit * FAR_OVER, awarded):
         return None
-    whose = "su límite" if own_limit else "el límite usual"
-    return (
-        f"La entidad publicó {pesos(value)}. Es {grouped(Decimal(value) / awarded)} veces todo lo que ha adjudicado "
-        f"en procesos competitivos desde {since} ({pesos(awarded)}) y más de diez veces {whose} de {kind} cuantía "
-        f"({pesos(limit)}). Confirma el valor en los documentos."
+    return texts.VALUE_UNLIKELY.format(
+        value=pesos(value),
+        times=grouped(Decimal(value) / awarded),
+        since=since,
+        awarded=pesos(awarded),
+        whose_limit=texts.OWN_LIMIT if own_limit else texts.USUAL_LIMIT,
+        kind=kind,
+        limit=pesos(limit),
     )
 
 
@@ -38,10 +42,7 @@ def plan_contradiction(value: int | None, modality: str, own_limit: int | None) 
     limit = (own_limit or USUAL_LIMIT) // 10
     if not value or "minima cuantia" not in normalize(modality) or value <= limit * YEARLY_RISE:
         return None
-    return (
-        f"El plan la anuncia como mínima cuantía por {pesos(value)}, pero esa modalidad llega hasta {pesos(limit)}. "
-        "El valor o la modalidad no son correctos."
-    )
+    return texts.PLAN_CONTRADICTS_ITSELF.format(value=pesos(value), limit=pesos(limit))
 
 
 def plan_notice(value: int | None, modality: str, own_limit: int | None) -> str | None:
@@ -49,14 +50,11 @@ def plan_notice(value: int | None, modality: str, own_limit: int | None) -> str 
     kind, limit = _limit(modality, own_limit)
     if not value or not limit or value <= limit:
         return None
-    return (
-        f"Supera el límite de {kind} cuantía ({pesos(limit)}). El valor o la modalidad pueden cambiar "
-        "cuando se publique el proceso."
-    )
+    return texts.PLAN_OVER_LIMIT.format(kind=kind, limit=pesos(limit))
 
 
 def _limit(modality: str, own_limit: int | None) -> tuple[str, int | None]:
     name, menor = normalize(modality), own_limit or USUAL_LIMIT
     if "minima cuantia" in name:
-        return "mínima", menor // 10
-    return "menor", menor if "menor cuantia" in name else None
+        return texts.KIND_MINIMA, menor // 10
+    return texts.KIND_MENOR, menor if "menor cuantia" in name else None

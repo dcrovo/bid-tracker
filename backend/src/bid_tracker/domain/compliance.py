@@ -14,6 +14,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, model_validator
 
+from bid_tracker import texts
 from bid_tracker.domain.models import Outcome
 from bid_tracker.domain.money import grouped
 from bid_tracker.domain.text import normalize
@@ -187,23 +188,23 @@ def is_on_page(quote: str, page: str) -> bool:
 
 def _judge(requirement: Requirement, bidders: Sequence[Bidder], is_quoted: Callable[[Source], bool]) -> Finding:
     if requirement.source and not is_quoted(requirement.source):
-        outcome, explanation = Outcome.UNKNOWN, "El texto citado no aparece en esa página. Revísalo en el documento."
+        outcome, explanation = Outcome.UNKNOWN, texts.QUOTE_NOT_FOUND
     elif isinstance(requirement, FinancialRequirement):
         outcome, explanation = _judge_financial(requirement, bidders)
     elif isinstance(requirement, ExperienceRequirement):
         outcome, explanation = _judge_experience(requirement, bidders)
     elif requirement.is_met is None:
-        outcome, explanation = Outcome.UNKNOWN, "Alguien del equipo debe revisarlo."
+        outcome, explanation = Outcome.UNKNOWN, texts.TEAM_MUST_CHECK
     else:
         outcome = _outcome(requirement.is_met)
-        explanation = "El equipo confirmó que cumple." if requirement.is_met else "El equipo confirmó que no cumple."
+        explanation = texts.TEAM_SAID_YES if requirement.is_met else texts.TEAM_SAID_NO
     return Finding(requirement=requirement, outcome=outcome, explanation=explanation)
 
 
 def _judge_financial(requirement: FinancialRequirement, bidders: Sequence[Bidder]) -> tuple[Outcome, str]:
     missing = [bidder.name for bidder in bidders if bidder.profile.statements is None]
     if missing:
-        return Outcome.UNKNOWN, f"Faltan los datos financieros de {', '.join(missing)}."
+        return Outcome.UNKNOWN, texts.STATEMENTS_MISSING.format(members=texts.listed(missing))
     statements = _add_up([bidder.profile.statements for bidder in bidders if bidder.profile.statements])
     if exception := _zero_denominator(requirement.indicator, statements):
         return exception
@@ -211,12 +212,14 @@ def _judge_financial(requirement: FinancialRequirement, bidders: Sequence[Bidder
     value = _indicator(requirement.indicator, statements)
     is_maximum = requirement.indicator is Indicator.DEBT
     is_met = value <= requirement.limit if is_maximum else value >= requirement.limit
-    rule = "máximo" if is_maximum else "mínimo"
+    rule = texts.AT_MOST if is_maximum else texts.AT_LEAST
     is_money = requirement.indicator in {Indicator.WORKING_CAPITAL, Indicator.EQUITY}
     show = _pesos if is_money else _ratio
-    explanation = f"El indicador es {show(value)} en {statements.year}; piden {rule} {show(requirement.limit)}."
+    explanation = texts.INDICATOR_COMPARED.format(
+        value=show(value), year=statements.year, rule=rule, limit=show(requirement.limit)
+    )
     if len(bidders) > 1:
-        explanation += " Sumamos las cuentas de los integrantes. Confirma que el pliego no las pondere."
+        explanation += f" {texts.ACCOUNTS_ADDED_UP}"
     return _outcome(is_met), explanation
 
 
@@ -233,15 +236,15 @@ def _add_up(statements: Sequence[Statements]) -> Statements:
 def _zero_denominator(indicator: Indicator, statements: Statements) -> tuple[Outcome, str] | None:
     """Indicators that cannot be computed. The law leaves the rule to each entity; these are the standard ones."""
     if indicator is Indicator.LIQUIDITY and not statements.current_liabilities:
-        return Outcome.MET, "No hay pasivos corrientes, y eso suele habilitar. Confírmalo en el pliego."
+        return Outcome.MET, texts.NO_CURRENT_LIABILITIES
     if indicator is Indicator.INTEREST_COVERAGE and not statements.interest_expense:
         if statements.operating_profit < 0:
-            return Outcome.NOT_MET, "No hay gastos de intereses, pero la utilidad operacional es negativa."
-        return Outcome.MET, "No hay gastos de intereses, y eso suele habilitar. Confírmalo en el pliego."
+            return Outcome.NOT_MET, texts.NO_INTEREST_BUT_LOSS
+        return Outcome.MET, texts.NO_INTEREST
     if indicator is Indicator.RETURN_ON_EQUITY and statements.equity <= 0:
-        return Outcome.UNKNOWN, "El patrimonio no es positivo, así que la rentabilidad no se puede calcular."
+        return Outcome.UNKNOWN, texts.EQUITY_NOT_POSITIVE
     if indicator in {Indicator.DEBT, Indicator.RETURN_ON_ASSETS} and not statements.total_assets:
-        return Outcome.UNKNOWN, "El activo total es cero, así que el indicador no se puede calcular."
+        return Outcome.UNKNOWN, texts.NO_ASSETS
     return None
 
 
@@ -269,10 +272,10 @@ def _judge_experience(requirement: ExperienceRequirement, bidders: Sequence[Bidd
     Only how many contracts each member brings matters: the best ones are always its largest.
     """
     if not any(bidder.profile.contracts for bidder in bidders):
-        return Outcome.UNKNOWN, "Faltan los contratos ejecutados."
+        return Outcome.UNKNOWN, texts.CONTRACTS_MISSING
     usable = [_usable_contracts(requirement, bidder.profile) for bidder in bidders]
     if not any(usable):
-        return Outcome.NOT_MET, "Ningún contrato tiene los códigos UNSPSC que piden."
+        return Outcome.NOT_MET, texts.NO_CONTRACT_WITH_CODES
 
     tiers = sorted(requirement.tiers, key=lambda tier: tier.max_contracts)
     most = tiers[-1].max_contracts
@@ -289,19 +292,16 @@ def _judge_experience(requirement: ExperienceRequirement, bidders: Sequence[Bidd
             continue
         if _is_shared_as_required(requirement, bidders, proven, needed):
             names = "; ".join(contract.name for contracts in chosen for contract in contracts)
-            return Outcome.MET, (
-                f"Suman {grouped(sum(proven))} SMMLV y piden {grouped(needed)}: {names}. "
-                "Confirma que su objeto sea el que exige el pliego."
+            return Outcome.MET, texts.EXPERIENCE_ENOUGH.format(
+                total=grouped(sum(proven)), needed=grouped(needed), contracts=names
             )
         enough_but_uneven = True
     if enough_but_uneven:
-        return Outcome.NOT_MET, (
-            f"La experiencia alcanza, pero no está repartida como piden: un integrante debe aportar al menos el "
-            f"{_ratio(requirement.main_member_percentage)} % y cada uno de los demás el "
-            f"{_ratio(requirement.other_member_percentage)} %."
+        return Outcome.NOT_MET, texts.EXPERIENCE_UNEVEN.format(
+            main=_ratio(requirement.main_member_percentage), others=_ratio(requirement.other_member_percentage)
         )
     largest = sorted((contract.value_smmlv for contracts in usable for contract in contracts), reverse=True)[:most]
-    return Outcome.NOT_MET, f"Los contratos que sirven suman {grouped(sum(largest))} SMMLV y no alcanzan lo que piden."
+    return Outcome.NOT_MET, texts.EXPERIENCE_SHORT.format(total=grouped(sum(largest)))
 
 
 def _usable_contracts(requirement: ExperienceRequirement, profile: CompanyProfile) -> list[PastContract]:

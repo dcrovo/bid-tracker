@@ -65,6 +65,10 @@ class Accounts:
                 user_id = user.id
             return _issue(connection, user_id, Purpose.INVITATION, now + INVITATION_LIFETIME)
 
+    def invited(self, invitation: str, now: datetime) -> User | None:
+        """The person an invitation is for, while it is valid."""
+        return self._user(invitation, Purpose.INVITATION, now)
+
     def accept(self, invitation: str, password: str, now: datetime) -> str | None:
         """Set the password and return a session, or None when the invitation is not valid.
 
@@ -106,8 +110,11 @@ class Accounts:
             return _issue(connection, user.id, Purpose.SESSION, now + SESSION_LIFETIME) if is_correct else None
 
     def user_of(self, session: str, now: datetime) -> User | None:
+        return self._user(session, Purpose.SESSION, now)
+
+    def _user(self, token: str, purpose: Purpose, now: datetime) -> User | None:
         with self._engine.connect() as connection:
-            user_id = _owner(connection, session, Purpose.SESSION, now)
+            user_id = _owner(connection, token, purpose, now)
             row = connection.execute(
                 select(users.c.id, users.c.email, companies.c.id, companies.c.name, users.c.alert_level)
                 .join(companies, companies.c.id == users.c.company_id)

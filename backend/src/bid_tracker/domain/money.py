@@ -2,6 +2,8 @@
 
 from decimal import Decimal
 
+from bid_tracker import texts
+
 MILLION = 1_000_000
 
 
@@ -15,11 +17,11 @@ def pesos(value: Decimal | int) -> str:
     """A "billón" is a million millions. Thousands of millions are "1.000 millones", never a "billón"."""
     millions = Decimal(value) / MILLION
     if millions < 1:
-        return f"{grouped(value)} pesos"
+        return texts.PESOS.format(amount=grouped(value))
     if round(millions, 1) < 1000:
         amount = grouped(millions, 1)
-        return f"{amount} {'millón' if amount == '1' else 'millones'} de pesos"
+        return (texts.MILLION_PESOS if amount == "1" else texts.MILLIONS_OF_PESOS).format(amount=amount)
     if round(millions) < MILLION:
-        return f"{grouped(millions)} millones de pesos"
+        return texts.MILLIONS_OF_PESOS.format(amount=grouped(millions))
     amount = grouped(millions / MILLION, 2)
-    return f"{amount} {'billón' if amount == '1' else 'billones'} de pesos"
+    return (texts.BILLION_PESOS if amount == "1" else texts.BILLIONS_OF_PESOS).format(amount=amount)

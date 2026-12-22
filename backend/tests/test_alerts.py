@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from bid_tracker import alerts
+from bid_tracker import alerts, texts
 from bid_tracker.accounts import AlertLevel
 from bid_tracker.alerts import MAX_LISTED, EmailNotifier, body, subject
 from bid_tracker.domain.matching import match
@@ -69,14 +69,14 @@ def test_a_failed_alert_is_retried_without_holding_back_other_companies(news, al
 
 def test_message_warns_about_the_interest_deadline():
     text = body([replace(MATCH, opportunity=replace(OPPORTUNITY, stage=Stage.INTEREST))], "https://app.test")
-    assert "Requiere manifestar interés" in text
+    assert texts.ALERT_INTEREST in text
     assert "10/01/2027 00:00" in text
     assert "https://app.test" in text
 
 
 def test_long_alerts_are_shortened():
     matches = [MATCH] * (MAX_LISTED + 3)
-    assert "Y 3 más" in body(matches, "")
+    assert texts.ALERT_MORE.format(count=3) in body(matches, "")
     assert subject("Camod", matches).startswith("23 licitaciones nuevas")
 
 

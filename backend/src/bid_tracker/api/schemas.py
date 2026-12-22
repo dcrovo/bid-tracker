@@ -24,6 +24,15 @@ class InvitationIn(Schema):
     password: str = Field(min_length=12, max_length=200)
 
 
+class InvitationCheckIn(Schema):
+    invitation: str
+
+
+class InvitationOut(Schema):
+    email: str
+    company_name: str
+
+
 class UserOut(Schema):
     email: str
     company_name: str
