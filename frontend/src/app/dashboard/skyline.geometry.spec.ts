@@ -1,17 +1,16 @@
 import { Match } from './dashboard.model';
 import { HEIGHT, buildSkyline } from './skyline.geometry';
 
-const bid = (deadline: string, estimatedValue: number | null, score = 100) =>
-  ({ score, opportunity: { deadline, estimatedValue } }) as Match;
+const bid = (deadline: string, estimatedValue: number | null) =>
+  ({ opportunity: { deadline, estimatedValue } }) as Match;
 
 describe('buildSkyline', () => {
-  it('orders bids by closing time and groups them by Colombian day', () => {
-    const { buildings, blocks } = buildSkyline([
-      bid('2027-01-03T10:00:00-05:00', 1e8),
+  it('groups bids by the Colombian day they close', () => {
+    const { blocks } = buildSkyline([
+      bid('2027-01-02T08:00:00-05:00', 1e8),
       bid('2027-01-02T23:00:00-05:00', 1e8),
-      bid('2027-01-02T08:00:00-05:00', 1e8, 75),
+      bid('2027-01-03T10:00:00-05:00', 1e8),
     ]);
-    expect(buildings.map((building) => building.isFullFit)).toEqual([false, true, true]);
     expect(blocks).toEqual([
       { day: '2027-01-02', start: 0, size: 2 },
       { day: '2027-01-03', start: 2, size: 1 },

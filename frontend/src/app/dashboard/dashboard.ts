@@ -3,6 +3,8 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import {
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   linkedSignal,
@@ -18,7 +20,6 @@ import { Skyline } from './skyline';
 
 type Scope = 'full' | 'sector' | 'interested' | 'discarded';
 
-const PAGE_SIZE = 25;
 const URGENT_DAYS = 3;
 
 @Component({
@@ -35,14 +36,16 @@ export class Dashboard {
   protected readonly stageLabels = STAGE_LABELS;
   protected readonly stages = Object.keys(STAGE_LABELS) as Stage[];
   protected readonly urgentDays = URGENT_DAYS;
+  protected readonly fullScore = FULL_SCORE;
   protected readonly readable = readable;
   protected readonly scopes: { id: Scope; label: string }[] = [
-    { id: 'full', label: 'Encaje total' },
-    { id: 'sector', label: 'Todo tu sector' },
-    { id: 'interested', label: 'Me interesan' },
-    { id: 'discarded', label: 'Descartadas' },
+    { id: 'full', label: 'cumplen todo lo que buscamos' },
+    { id: 'sector', label: 'son de nuestro sector' },
+    { id: 'interested', label: 'nos interesan' },
+    { id: 'discarded', label: 'descartamos' },
   ];
 
+  private readonly injector = inject(Injector);
   private readonly http = inject(HttpClient);
   protected readonly data = httpResource<DashboardData>(() => '/api/dashboard');
   protected readonly today = colombianDay(new Date());
@@ -51,24 +54,18 @@ export class Dashboard {
   protected readonly stage = signal<Stage | ''>('');
   protected readonly department = signal('');
   protected readonly scope = signal<Scope>('full');
-  protected readonly day = signal<string | null>(null);
 
   private readonly detail = viewChild(BidDetail, { read: ElementRef<HTMLElement> });
 
+  /** In closing order, which is how both the skyline and the list read. */
   private readonly matches = computed(() =>
-    this.data.hasValue() ? this.data.value().matches : [],
-  );
-  protected readonly fullFit = computed(() =>
-    this.matches().filter((match) => match.score === FULL_SCORE),
-  );
-  protected readonly urgentCount = computed(
-    () => this.fullFit().filter((match) => this.daysLeft(match) <= URGENT_DAYS).length,
-  );
-  protected readonly limitedCount = computed(
-    () => this.fullFit().filter((match) => match.opportunity.isLimitedToRegistered).length,
-  );
-  protected readonly newCount = computed(
-    () => this.fullFit().filter((match) => match.isNew).length,
+    this.data.hasValue()
+      ? this.data
+          .value()
+          .matches.toSorted(
+            (a, b) => Date.parse(a.opportunity.deadline) - Date.parse(b.opportunity.deadline),
+          )
+      : [],
   );
   protected readonly departments = computed(() =>
     [...new Set(this.matches().map((match) => match.opportunity.department))].sort((a, b) =>
@@ -76,8 +73,7 @@ export class Dashboard {
     ),
   );
 
-  /** Everything except the day filter, so the skyline keeps its context when a day is selected. */
-  protected readonly filtered = computed(() => {
+  protected readonly results = computed(() => {
     const words = searchable(this.search()).split(/\s+/).filter(Boolean);
     return this.matches().filter((match) => {
       const bid = match.opportunity;
@@ -92,17 +88,23 @@ export class Dashboard {
       );
     });
   });
-  protected readonly results = computed(() => {
-    const day = this.day();
-    return day
-      ? this.filtered().filter((match) => colombianDay(match.opportunity.deadline) === day)
-      : this.filtered();
-  });
+  protected readonly days = computed(() =>
+    [...Map.groupBy(this.results(), (match) => colombianDay(match.opportunity.deadline))].map(
+      ([date, matches]) => ({ date, matches, left: daysBetween(this.today, date) }),
+    ),
+  );
+  protected readonly urgentCount = computed(() =>
+    this.days()
+      .filter((day) => day.left <= URGENT_DAYS)
+      .reduce((count, day) => count + day.matches.length, 0),
+  );
+  protected readonly limitedCount = computed(
+    () => this.results().filter((match) => match.opportunity.isLimitedToRegistered).length,
+  );
+  protected readonly newCount = computed(
+    () => this.results().filter((match) => match.isNew).length,
+  );
 
-  protected readonly visibleCount = linkedSignal({
-    source: this.results,
-    computation: () => PAGE_SIZE,
-  });
   protected readonly selected = linkedSignal<Match[], Match | undefined>({
     source: this.results,
     computation: (results, previous) =>
@@ -115,14 +117,13 @@ export class Dashboard {
     return decision !== 'discarded' && (scope === 'sector' || score === FULL_SCORE);
   }
 
-  protected daysLeft(match: Match): number {
-    return daysBetween(this.today, colombianDay(match.opportunity.deadline));
-  }
-
-  /** On narrow screens the detail sits above the list, so bring it into view. */
-  protected select(match: Match): void {
+  /** Open a bid in its place in the list and bring it into view. */
+  protected select(match: Match | undefined): void {
     this.selected.set(match);
-    this.detail()?.nativeElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    afterNextRender(
+      { read: () => this.detail()?.nativeElement.scrollIntoView({ block: 'nearest' }) },
+      { injector: this.injector },
+    );
   }
 
   /** Record a decision, or undo it when repeated, and move on to the next bid. */
@@ -136,7 +137,7 @@ export class Dashboard {
       (data) =>
         data && { ...data, matches: data.matches.map((item) => (item === match ? updated : item)) },
     );
-    this.selected.set(decision && next ? next : updated);
+    this.select(decision && next ? next : updated);
     this.http
       .put(`/api/opportunities/${encodeURIComponent(match.opportunity.id)}/decision`, { decision })
       .subscribe({ error: () => this.data.reload() });
@@ -149,15 +150,10 @@ export class Dashboard {
     if (match && !isElsewhere && !ctrlKey && !metaKey) this.decide(match, choice);
   }
 
-  protected showMore(): void {
-    this.visibleCount.update((count) => count + PAGE_SIZE);
-  }
-
   protected clearFilters(): void {
     this.search.set('');
     this.stage.set('');
     this.department.set('');
     this.scope.set('full');
-    this.day.set(null);
   }
 }

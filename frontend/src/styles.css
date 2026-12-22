@@ -45,3 +45,42 @@ button {
     transition: none !important;
   }
 }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* A bid drawn as a tower, in the skyline and next to its name. The outline tells its phase. */
+.tower {
+  --tone: var(--color-text-muted);
+  fill: var(--tone);
+  stroke: var(--tone);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.tower.partial {
+  --tone: var(--color-mark-muted);
+}
+
+.tower.interested {
+  --tone: var(--color-accent);
+}
+
+.tower.selected {
+  --tone: var(--color-bronze);
+}
+
+.tower.interest,
+.tower.interest_closed,
+.tower.draft {
+  fill: var(--color-background);
+}
+
+.tower.draft {
+  stroke-dasharray: 3 3;
+}

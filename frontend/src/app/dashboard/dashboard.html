@@ -1,119 +1,108 @@
+<h1 class="visually-hidden">Licitaciones abiertas</h1>
 @if (data.hasValue()) {
-  <section class="lead">
-    <h1>{{ fullFit().length | number }} licitaciones cumplen todas tus preferencias</h1>
+  <form class="question" (submit)="$event.preventDefault()">
     <p>
-      <b>{{ urgentCount() | number }} cierran en {{ urgentDays }} días o menos.</b>
+      Licitaciones que
+      <select aria-label="Encaje" (change)="scope.set($any($event.target).value)">
+        @for (option of scopes; track option.id) {
+          <option [value]="option.id" [selected]="scope() === option.id">{{ option.label }}</option>
+        }
+      </select>
+      en
+      <select aria-label="Departamento" (change)="department.set($any($event.target).value)">
+        <option value="">cualquier departamento</option>
+        @for (option of departments(); track option) {
+          <option [value]="option" [selected]="department() === option">{{ option }}</option>
+        }
+      </select>
+      y están en
+      <select aria-label="Fase" (change)="stage.set($any($event.target).value)">
+        <option value="">cualquier fase</option>
+        @for (option of stages; track option) {
+          <option [value]="option" [selected]="stage() === option">
+            {{ stageLabels[option].toLowerCase() }}
+          </option>
+        }
+      </select>
+      <label>
+        sobre
+        <input
+          type="search"
+          aria-label="Tema, entidad o ciudad"
+          placeholder="cualquier tema"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </label>
+    </p>
+    <p class="answer" aria-live="polite">
+      <b>Son {{ results().length | number }}.</b>
+      @if (urgentCount()) {
+        {{ urgentCount() | number }} cierran en {{ urgentDays }} días o menos.
+      }
       @if (newCount()) {
-        <b>{{ newCount() | number }} llegaron en la última consulta.</b>
+        {{ newCount() | number }} llegaron en la última consulta.
       }
       @if (limitedCount()) {
-        En {{ limitedCount() | number }} solo participan empresas que ya manifestaron interés.
+        En {{ limitedCount() | number }} solo participa quien ya manifestó interés.
       }
-      Las elegimos entre {{ data.value().openCount | number }} abiertas en SECOP II, consultado el
-      {{ data.value().refreshedAt | date: "d 'de' MMMM, h:mm a" : '-0500' }}
     </p>
-    <button type="button" class="preferences" (click)="settings.open()">
-      Cambiar qué buscamos
-    </button>
-  </section>
-
-  <app-skyline [matches]="filtered()" [(selected)]="selected" [(selectedDay)]="day" />
-
-  <form class="filters" (submit)="$event.preventDefault()">
-    <div class="scope" role="group" aria-label="Mostrar">
-      @for (option of scopes; track option.id) {
-        <button
-          type="button"
-          [attr.aria-pressed]="scope() === option.id"
-          (click)="scope.set(option.id)"
-        >
-          {{ option.label }}
-        </button>
-      }
-    </div>
-    <input
-      type="search"
-      aria-label="Buscar"
-      placeholder="Buscar por objeto, entidad o ciudad"
-      [value]="search()"
-      (input)="search.set($any($event.target).value)"
-    />
-    <select aria-label="Fase" [value]="stage()" (change)="stage.set($any($event.target).value)">
-      <option value="">Todas las fases</option>
-      @for (option of stages; track option) {
-        <option [value]="option">{{ stageLabels[option] }}</option>
-      }
-    </select>
-    <select
-      aria-label="Departamento"
-      [value]="department()"
-      (change)="department.set($any($event.target).value)"
-    >
-      <option value="">Todos los departamentos</option>
-      @for (option of departments(); track option) {
-        <option [value]="option">{{ option }}</option>
-      }
-    </select>
   </form>
 
-  <div class="results-heading">
-    <h2>
-      {{ results().length | number }} {{ results().length === 1 ? 'licitación' : 'licitaciones' }}
-      @if (day(); as selectedDay) {
-        que cierran el {{ selectedDay | date: "d 'de' MMMM" }}
-      }
-    </h2>
-    <button type="button" (click)="clearFilters()">Limpiar filtros</button>
-  </div>
+  <app-skyline [matches]="results()" [selected]="selected()" (selectedChange)="select($event)" />
 
-  <div class="results">
-    <ol>
-      @for (match of results().slice(0, visibleCount()); track match.opportunity.id) {
-        @let bid = match.opportunity;
-        @let left = daysLeft(match);
-        <li>
-          <button
-            type="button"
-            [class.selected]="match === selected()"
-            [attr.aria-pressed]="match === selected()"
-            (click)="select(match)"
-          >
-            <span
-              class="score"
-              [class.full]="match.score === 100"
-              [attr.aria-label]="'Encaje ' + match.score"
-            >
-              {{ match.score }}
-            </span>
-            <span class="bid">
-              <strong>{{ readable(bid.description) }}</strong>
-              <small>{{ bid.entity }}, {{ bid.department }}</small>
-            </span>
-            <span class="value">
-              {{
-                bid.estimatedValue === null
-                  ? 'Sin cuantía'
-                  : (bid.estimatedValue | currency: 'COP' : '$' : '1.0-0')
-              }}
-              <small>{{ stageLabels[bid.stage] }}</small>
-            </span>
-            <span class="time" [class.urgent]="left <= urgentDays">
-              {{ left === 0 ? 'Hoy' : left === 1 ? 'Mañana' : left + ' días' }}
-              <small>{{ bid.deadline | date: 'd MMM, h:mm a' : '-0500' }}</small>
-            </span>
-          </button>
-        </li>
-      } @empty {
-        <li class="message">Ninguna licitación coincide con estos filtros.</li>
-      }
-      @if (results().length > visibleCount()) {
-        <li><button type="button" class="more" (click)="showMore()">Mostrar más</button></li>
-      }
-    </ol>
-    @if (selected(); as match) {
-      <app-bid-detail [match]="match" (decide)="decide(match, $event)" />
+  <ol class="days">
+    @for (day of days(); track day.date) {
+      <li>
+        <h2 [class.urgent]="day.left <= urgentDays">
+          <b>{{ day.date | date: 'd' }}</b>
+          {{ day.date | date: 'MMMM' }}
+          <span>{{
+            day.left === 0 ? 'hoy' : day.left === 1 ? 'mañana' : 'en ' + day.left + ' días'
+          }}</span>
+        </h2>
+        <ol>
+          @for (match of day.matches; track match.opportunity.id) {
+            @let bid = match.opportunity;
+            <li>
+              @if (match === selected()) {
+                <app-bid-detail [match]="match" (decide)="decide(match, $event)" />
+              } @else {
+                <button type="button" class="bid" (click)="select(match)">
+                  <svg viewBox="0 0 12 22" aria-hidden="true">
+                    <path
+                      d="M1 21V7L11 1V21Z"
+                      [class]="'tower ' + bid.stage"
+                      [class.partial]="match.score < fullScore"
+                      [class.interested]="match.decision === 'interested'"
+                    />
+                  </svg>
+                  <span class="subject">
+                    <span>{{ readable(bid.description) }}</span>
+                    <small>{{ readable(bid.entity) }}, {{ bid.department }}</small>
+                  </span>
+                  <span class="value">
+                    {{
+                      bid.estimatedValue === null
+                        ? 'Sin cuantía'
+                        : (bid.estimatedValue | currency: 'COP' : '$' : '1.0-0')
+                    }}
+                    <small>{{ stageLabels[bid.stage] }}</small>
+                  </span>
+                  <span class="hour">{{ bid.deadline | date: 'h:mm a' : '-0500' }}</span>
+                </button>
+              }
+            </li>
+          }
+        </ol>
+      </li>
+    } @empty {
+      <li class="message">
+        Ninguna licitación responde a esa búsqueda.
+        <button type="button" (click)="clearFilters()">Volver a empezar</button>
+      </li>
     }
-  </div>
+  </ol>
 } @else if (data.error()) {
   <p class="message">
     No pudimos cargar las licitaciones.
@@ -122,4 +111,25 @@
 } @else {
   <p class="message loading"><img src="loader.svg" alt="" />Consultando licitaciones…</p>
 }
+
+<footer>
+  <img src="logo.svg" alt="IO Bid" />
+  <button type="button" (click)="settings.open()">
+    <b>Camod</b>
+    <span>Cambiar qué buscamos</span>
+  </button>
+  @if (data.hasValue()) {
+    <p class="source">
+      <b>{{ data.value().openCount | number }} abiertas en SECOP II</b>
+      <span>
+        Consultado el {{ data.value().refreshedAt | date: "d 'de' MMMM, h:mm a" : '-0500' }}
+      </span>
+    </p>
+  }
+  <p class="keys">
+    <span><kbd>←</kbd> <kbd>→</kbd> recorrer</span>
+    <span><kbd>M</kbd> me interesa</span>
+    <span><kbd>X</kbd> descartar</span>
+  </p>
+</footer>
 <app-settings-dialog #settings (saved)="data.reload()" />

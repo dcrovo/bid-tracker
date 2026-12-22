@@ -1,21 +1,16 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
+import { describeFit, readable } from './bid-text';
+import { describeTimeLeft, elapsedShare } from './colombian-day';
 import {
-  CRITERION_LABELS,
   DEADLINE_LABELS,
   Decision,
   INTEREST_NOTICE,
   LIMITED_NOTICE,
   Match,
-  Outcome,
 } from './dashboard.model';
 
-const OUTCOME_LABELS: Record<Outcome, string> = {
-  met: 'Cumple',
-  not_met: 'No coincide',
-  unknown: 'Sin dato en SECOP',
-};
-
+/** A bid opened in its place in the list. */
 @Component({
   selector: 'app-bid-detail',
   imports: [CurrencyPipe, DatePipe],
@@ -26,9 +21,17 @@ export class BidDetail {
   readonly match = input.required<Match>();
   readonly decide = output<Decision>();
 
-  protected readonly criterionLabels = CRITERION_LABELS;
+  protected readonly readable = readable;
   protected readonly deadlineLabels = DEADLINE_LABELS;
-  protected readonly outcomeLabels = OUTCOME_LABELS;
   protected readonly limitedNotice = LIMITED_NOTICE;
   protected readonly interestNotice = INTEREST_NOTICE;
+
+  protected readonly fit = computed(() => describeFit(this.match().criteria));
+  protected readonly timeLeft = computed(() =>
+    describeTimeLeft(new Date(), this.match().opportunity.deadline),
+  );
+  protected readonly elapsed = computed(() => {
+    const { publishedAt, deadline } = this.match().opportunity;
+    return elapsedShare(publishedAt, new Date(), deadline) * 100;
+  });
 }

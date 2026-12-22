@@ -10,7 +10,7 @@
       [attr.viewBox]="'0 0 ' + count() + ' ' + height"
       preserveAspectRatio="none"
       role="img"
-      aria-label="Licitaciones ordenadas por fecha de cierre; la altura indica la cuantía. La lista de abajo tiene los mismos datos."
+      aria-label="Licitaciones en orden de cierre; la altura indica la cuantía. La lista de abajo tiene los mismos datos."
       (pointermove)="point($event)"
       (pointerleave)="hovered.set(null)"
       (click)="pick($event)"
@@ -18,7 +18,7 @@
       <defs>
         @for (tone of tones; track tone) {
           <pattern [id]="'floors-' + tone" width="1" height="2.5" patternUnits="userSpaceOnUse">
-            <rect width="1" height="1.9" [class]="tone" />
+            <rect width="1" height="1.9" [class]="'tower floor ' + tone" />
           </pattern>
         }
       </defs>
@@ -28,26 +28,26 @@
         track building.match.opportunity.id;
         let index = $index
       ) {
+        @let match = building.match;
         <polygon
           [attr.points]="building.points"
-          [class]="building.match.opportunity.stage"
-          [class.full-fit]="building.isFullFit"
-          [class.interested]="building.match.decision === 'interested'"
-          [class.dimmed]="isDimmed(building.match)"
-          [class.focused]="building.match === focus()?.match"
+          [class]="'tower ' + match.opportunity.stage"
+          [class.partial]="match.score < fullScore"
+          [class.interested]="match.decision === 'interested'"
+          [class.selected]="match === selected()"
           [style.animation-delay.ms]="(index / count()) * 500"
         />
       }
     </svg>
 
-    @if (focus(); as focus) {
-      @let bid = focus.match.opportunity;
-      <div class="leader" [style.left.%]="focus.position" [style.height.%]="focus.roof"></div>
-      <div
+    @if (hoveredBuilding(); as building) {
+      @let bid = building.match.opportunity;
+      <div class="leader" [style.left.%]="building.position" [style.height.%]="building.roof"></div>
+      <p
         class="callout"
-        [class.leftward]="focus.position > 50"
-        [style.left.%]="focus.position > 50 ? null : focus.position"
-        [style.right.%]="focus.position > 50 ? 100 - focus.position : null"
+        [class.leftward]="building.position > 50"
+        [style.left.%]="building.position > 50 ? null : building.position"
+        [style.right.%]="building.position > 50 ? 100 - building.position : null"
       >
         <strong>{{ readable(bid.description) }}</strong>
         <span>
@@ -57,34 +57,22 @@
               : (bid.estimatedValue | currency: 'COP' : '$' : '1.0-0')
           }}, cierra el {{ bid.deadline | date: 'd MMM, h:mm a' : '-0500' }}
         </span>
-      </div>
+      </p>
     }
   </div>
 
-  <div class="street">
+  <nav class="street" aria-label="Días de cierre">
     @for (block of labelledBlocks(); track block.day) {
       <button
         type="button"
         [style.flex-grow]="block.size"
         [class.selected]="selectedDay() === block.day"
-        [attr.aria-pressed]="selectedDay() === block.day"
+        [attr.aria-current]="selectedDay() === block.day ? 'date' : null"
         [attr.aria-label]="(block.day | date: 'd MMMM') + ', ' + block.size + ' licitaciones'"
-        (click)="toggleDay(block.day)"
+        (click)="openDay(block)"
       >
         <span [class]="block.label">{{ block.day | date: 'd MMM' }}</span>
       </button>
     }
-  </div>
-
-  <ul>
-    <li><i class="solid"></i>{{ stageLabels.offers }}</li>
-    <li><i class="outline"></i>{{ stageLabels.interest }}</li>
-    <li><i class="dashed"></i>{{ stageLabels.draft }}</li>
-    <li><i class="solid partial"></i>Gris: encaje parcial</li>
-    <li><i class="solid interested"></i>Me interesan</li>
-    <li class="reading">
-      Más alto, mayor cuantía. De izquierda a derecha, en orden de cierre. Recórrelas con las
-      flechas ← →.
-    </li>
-  </ul>
+  </nav>
 }

@@ -1,74 +1,55 @@
 @let bid = match().opportunity;
-<h2>{{ bid.title }}</h2>
-<p class="entity">{{ bid.entity }}</p>
+<div class="subject">
+  <p class="entity">{{ readable(bid.entity) }}</p>
+  <h3 [class.long]="bid.description.length > 220">{{ readable(bid.description) }}</h3>
+  <p>{{ bid.city }}, {{ bid.department }}. {{ bid.modality }}, {{ bid.reference }}.</p>
+</div>
 
-<div class="decision">
+<div class="terms">
+  <p class="value">
+    {{
+      bid.estimatedValue === null
+        ? 'Cuantía sin publicar'
+        : (bid.estimatedValue | currency: 'COP' : '$' : '1.0-0')
+    }}
+  </p>
+  <p>{{ fit() }}</p>
+  @if (bid.isLimitedToRegistered) {
+    <p class="notice">{{ limitedNotice }}</p>
+  } @else if (bid.stage === 'interest') {
+    <p class="notice">{{ interestNotice }}</p>
+  }
+</div>
+
+<!-- A dimension line, as on a drawing: the whole term, and how much of it is left. -->
+<div class="term">
+  <p class="left" [style.margin-left.%]="elapsed() > 60 ? null : elapsed()">{{ timeLeft() }}</p>
+  <div class="line"><i [style.width.%]="elapsed()"></i></div>
+  <p class="ends">
+    @if (bid.publishedAt) {
+      <span>Publicada el {{ bid.publishedAt | date: "d 'de' MMMM" : '-0500' }}</span>
+    }
+    <span class="deadline">
+      {{ deadlineLabels[bid.stage] }}:
+      <b>{{ bid.deadline | date: "EEEE d 'de' MMMM, h:mm a" : '-0500' }}</b>
+    </span>
+  </p>
+</div>
+
+<div class="actions">
   <button
     type="button"
-    class="interested"
     [attr.aria-pressed]="match().decision === 'interested'"
     (click)="decide.emit('interested')"
   >
-    Me interesa <kbd>M</kbd>
+    Me interesa
   </button>
   <button
     type="button"
     [attr.aria-pressed]="match().decision === 'discarded'"
     (click)="decide.emit('discarded')"
   >
-    Descartar <kbd>X</kbd>
+    Descartar
   </button>
+  <a [href]="bid.url" target="_blank" rel="noopener">Abrir en SECOP II</a>
 </div>
-
-@if (bid.isLimitedToRegistered) {
-  <p class="notice">{{ limitedNotice }}</p>
-} @else if (bid.stage === 'interest') {
-  <p class="notice">{{ interestNotice }}</p>
-}
-
-<dl class="facts">
-  <div class="deadline">
-    <dt>{{ deadlineLabels[bid.stage] }}</dt>
-    <dd>{{ bid.deadline | date: "EEEE d 'de' MMMM, h:mm a" : '-0500' }}</dd>
-  </div>
-  <div>
-    <dt>Cuantía</dt>
-    <dd>
-      {{
-        bid.estimatedValue === null
-          ? 'Sin publicar'
-          : (bid.estimatedValue | currency: 'COP' : '$' : '1.0-0')
-      }}
-    </dd>
-  </div>
-  <div>
-    <dt>Lugar</dt>
-    <dd>{{ bid.city }}, {{ bid.department }}</dd>
-  </div>
-  <div>
-    <dt>Modalidad</dt>
-    <dd>{{ bid.modality }}</dd>
-  </div>
-  <div>
-    <dt>Referencia</dt>
-    <dd>{{ bid.reference }}</dd>
-  </div>
-</dl>
-
-<h3>Encaje con tus preferencias: {{ match().score }} de 100</h3>
-<ul>
-  @for (criterion of match().criteria; track criterion.name) {
-    <li [class]="criterion.outcome">
-      <span>{{ criterionLabels[criterion.name] }}</span>
-      <span>{{ outcomeLabels[criterion.outcome] }}</span>
-      <span>{{ criterion.points }}/{{ criterion.maxPoints }}</span>
-    </li>
-  }
-</ul>
-<p class="note">
-  Compara datos básicos del proceso. Los requisitos del pliego aún no se han revisado.
-</p>
-
-<h3>Objeto</h3>
-<p class="description">{{ bid.description }}</p>
-<a [href]="bid.url" target="_blank" rel="noopener">Abrir en SECOP II</a>

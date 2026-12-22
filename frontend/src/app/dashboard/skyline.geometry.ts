@@ -1,5 +1,5 @@
 import { colombianDay } from './colombian-day';
-import { FULL_SCORE, Match } from './dashboard.model';
+import { Match } from './dashboard.model';
 
 /** The drawing is one unit wide per building and 100 units high. */
 export const HEIGHT = 100;
@@ -15,7 +15,6 @@ export interface Building {
   match: Match;
   points: string;
   roof: number;
-  isFullFit: boolean;
 }
 
 export interface Block {
@@ -30,14 +29,11 @@ export interface Skyline {
   grid: { value: number; y: number }[];
 }
 
-/** Lay bids out by closing time. Height grows with the logarithm of the contract value. */
+/** Lay out bids that are already in closing order. Height grows with the logarithm of the contract value. */
 export function buildSkyline(matches: Match[]): Skyline {
-  const ordered = matches.toSorted(
-    (a, b) => Date.parse(a.opportunity.deadline) - Date.parse(b.opportunity.deadline),
-  );
   const highest = Math.max(
     LOWEST_VALUE * 10,
-    ...ordered.map((match) => match.opportunity.estimatedValue ?? 0),
+    ...matches.map((match) => match.opportunity.estimatedValue ?? 0),
   );
 
   const roofOf = (value: number | null): number => {
@@ -48,14 +44,14 @@ export function buildSkyline(matches: Match[]): Skyline {
   };
 
   const blocks: Block[] = [];
-  const buildings = ordered.map((match, index) => {
+  const buildings = matches.map((match, index) => {
     const day = colombianDay(match.opportunity.deadline);
     const block = blocks.at(-1);
     if (block?.day === day) block.size++;
     else blocks.push({ day, start: index, size: 1 });
 
     const roof = roofOf(match.opportunity.estimatedValue);
-    return { match, roof, points: outline(index, roof), isFullFit: match.score === FULL_SCORE };
+    return { match, roof, points: outline(index, roof) };
   });
 
   const grid = GRID_VALUES.filter((value) => value < highest).map((value) => ({

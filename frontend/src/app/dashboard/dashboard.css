@@ -1,126 +1,68 @@
-/* The brand manual frames titles with a thin line that ends in a dot. */
-.lead {
-  position: relative;
-  max-width: 44rem;
-  padding: 1.25rem 0 0 1.25rem;
-  border: solid var(--color-line);
-  border-width: 1px 0 0 1px;
+:host {
+  --gutter: clamp(1rem, 3vw, 2.5rem);
+  --margin-column: 9rem;
+  --title-block: 4rem;
+  display: block;
+  padding-bottom: var(--title-block);
 }
 
-.lead::after {
-  position: absolute;
-  top: -4px;
-  right: 0;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-bronze);
-  content: '';
+/* The search is a sentence; its choices are the filters. */
+.question {
+  padding: 1.75rem var(--gutter) 0;
+  font-size: clamp(1.25rem, 2.3vw, 2.1rem);
+  font-weight: 500;
+  line-height: 1.45;
 }
 
-h1 {
-  font-size: clamp(1.6rem, 3.5vw, 2.5rem);
-  font-weight: 700;
-  line-height: 1.15;
-  text-wrap: balance;
+.question p:first-child {
+  max-width: 60rem;
 }
 
-.lead p,
-small {
-  color: var(--color-text-muted);
-}
-
-.lead p {
-  margin-top: 0.6rem;
-}
-
-.lead b {
-  color: var(--color-fails);
-  font-weight: 600;
-}
-
-.preferences {
-  margin-top: 0.75rem;
+.question select,
+.question input {
+  field-sizing: content;
+  max-width: 100%;
   padding: 0;
   border: 0;
+  border-bottom: 2px solid var(--color-mark-muted);
+  border-radius: 0;
+  appearance: none;
   background: none;
-  color: var(--color-bronze);
-  text-decoration: underline;
-  text-underline-offset: 0.25rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin: 2rem 0 1rem;
-}
-
-.filters input[type='search'] {
-  flex: 1 1 14rem;
-}
-
-.filters input[type='search'],
-select {
-  min-width: 0;
-  max-width: 100%;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--color-line);
-  border-radius: 4px;
+.question option {
   background: var(--color-surface);
+  font-size: 1rem;
 }
 
-.filters select {
-  flex: 0 1 12rem;
+.question input {
+  min-width: 9ch;
+  cursor: text;
 }
 
-.scope {
-  display: flex;
-  max-width: 100%;
-  overflow-x: auto;
-  border: 1px solid var(--color-line);
-  border-radius: 4px;
+.question input::placeholder {
+  color: inherit;
+  opacity: 1;
 }
 
-.scope button {
+.question :is(select, input):hover {
+  border-color: var(--color-text);
+}
+
+.question label {
   white-space: nowrap;
-  padding: 0.6rem 0.9rem;
-  border: 0;
-  background: none;
+}
+
+.answer {
+  margin-top: 0.75rem;
   color: var(--color-text-muted);
+  font-size: 1rem;
 }
 
-.scope [aria-pressed='true'] {
-  background: var(--color-bronze);
-  color: var(--color-on-bronze);
-  font-weight: 600;
-}
-
-.results-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  margin: 2rem 0 0.75rem;
-}
-
-h2 {
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.results-heading button,
-.message button {
-  border: 0;
-  background: none;
-  color: var(--color-bronze);
-}
-
-.results {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
-  align-items: start;
-  gap: 1.5rem;
+.answer b {
+  color: var(--color-text);
 }
 
 ol {
@@ -129,122 +71,213 @@ ol {
   list-style: none;
 }
 
-ol button {
+.days {
+  min-height: 50vh;
+}
+
+.days > li:not(.message) {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) 9.5rem 7.5rem;
-  gap: 1rem;
-  width: 100%;
-  padding: 0.9rem 0.75rem;
-  border: 0;
+  grid-template-columns: var(--margin-column) minmax(0, 1fr);
   border-bottom: 1px solid var(--color-line);
-  background: none;
-  text-align: left;
-  transition: background 120ms;
 }
 
-ol button:hover {
-  background: var(--color-surface);
+h2 {
+  position: sticky;
+  top: 2.5rem;
+  align-self: start;
+  padding: 1rem 0 1rem var(--gutter);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.3;
 }
 
-ol button.selected {
-  background: var(--color-surface-raised);
-}
-
-ol button.more {
+h2 b {
   display: block;
-  color: var(--color-bronze);
-  text-align: center;
+  font-size: 3rem;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
 
-.score {
+h2 span {
+  display: block;
   color: var(--color-text-muted);
-  font-size: 1.1rem;
+}
+
+h2.urgent span {
+  color: var(--color-fails);
   font-weight: 600;
 }
 
-.score.full {
-  color: var(--color-bronze);
+.bid {
+  display: grid;
+  grid-template-columns: 0.8rem minmax(0, 1fr) 11rem 6rem;
+  gap: 1.25rem;
+  width: 100%;
+  padding: 1rem var(--gutter) 1rem 0;
+  border: 0;
+  background: none;
+  text-align: left;
 }
 
-.score,
-.value,
-.time {
-  font-variant-numeric: tabular-nums;
+li + li > .bid {
+  border-top: 1px solid var(--color-surface-raised);
 }
 
-.bid strong {
+.bid:hover .subject > span {
+  text-decoration: underline;
+  text-decoration-color: var(--color-mark-muted);
+  text-underline-offset: 0.25em;
+}
+
+.bid svg {
+  width: 100%;
+  margin-top: 0.15rem;
+  overflow: visible;
+}
+
+.subject > span {
   display: -webkit-box;
+  max-width: 75ch;
   overflow: hidden;
-  font-weight: 500;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
 small {
   display: block;
+  margin-top: 0.2rem;
+  color: var(--color-text-muted);
   font-size: 0.8rem;
 }
 
 .value,
-.time {
+.hour {
   text-align: right;
-}
-
-.time.urgent {
-  color: var(--color-fails);
-  font-weight: 600;
-}
-
-.time small {
-  font-weight: 400;
-}
-
-app-bid-detail {
-  position: sticky;
-  top: 1rem;
-  max-height: calc(100vh - 2rem);
-  overflow: auto;
+  font-variant-numeric: tabular-nums;
 }
 
 .message {
-  padding: 2rem 0;
+  padding: 2rem var(--gutter);
   color: var(--color-text-muted);
+}
+
+.message button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  text-decoration: underline;
 }
 
 .loading {
   display: grid;
   justify-items: center;
   gap: 1rem;
-  padding: 20vh 0;
+  padding-top: 25vh;
 }
 
 .loading img {
   width: 6rem;
 }
 
-@media (max-width: 64rem) {
-  .results {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* The title block of a construction drawing: who, for whom, from what source, and when. */
+footer {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  height: var(--title-block);
+  border-top: 2px solid var(--color-text-muted);
+  background: var(--color-background);
+  font-size: 0.8rem;
+}
 
-  app-bid-detail {
-    position: static;
-    grid-row: 1;
-    max-height: none;
+footer > * {
+  display: grid;
+  align-content: center;
+  padding: 0 1.5rem;
+  border: 0;
+  border-right: 1px solid var(--color-line);
+}
+
+footer img {
+  height: 100%;
+  padding: 0.6rem 1.5rem 0.6rem var(--gutter);
+}
+
+footer button {
+  background: none;
+  text-align: left;
+}
+
+footer button:hover {
+  background: var(--color-surface-raised);
+}
+
+footer b {
+  font-weight: 600;
+}
+
+footer span {
+  color: var(--color-text-muted);
+}
+
+footer .keys {
+  grid-auto-flow: column;
+  gap: 1.5rem;
+  margin-left: auto;
+  padding-right: var(--gutter);
+  border-right: 0;
+}
+
+kbd {
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+}
+
+@media (max-width: 64rem) {
+  footer .keys {
+    display: none;
   }
 }
 
 @media (max-width: 40rem) {
-  ol button {
-    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  :host {
+    --margin-column: 4.75rem;
+  }
+
+  h2 {
+    font-size: 0.75rem;
+  }
+
+  h2 b {
+    font-size: 2rem;
   }
 
   .bid {
+    grid-template-columns: 0.7rem minmax(0, 1fr) auto;
+    gap: 0.4rem 0.8rem;
+  }
+
+  .subject {
     grid-column: 2 / -1;
   }
 
   .value {
     grid-column: 2;
     text-align: left;
+  }
+
+  footer .source {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  footer .keys {
+    display: none;
   }
 }

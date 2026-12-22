@@ -66,8 +66,8 @@ export const INTEREST_NOTICE =
   'Primero hay que manifestar interés, y ese plazo cierra días antes. Confirma la fecha en SECOP.';
 
 export const CRITERION_LABELS: Record<CriterionName, string> = {
-  sector: 'Sector',
-  department: 'Departamento',
-  value: 'Cuantía',
-  modality: 'Modalidad',
+  sector: 'sector',
+  department: 'departamento',
+  value: 'cuantía',
+  modality: 'modalidad',
 };

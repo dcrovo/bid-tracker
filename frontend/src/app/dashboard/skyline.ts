@@ -2,8 +2,8 @@ import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, input, model, signal } from '@angular/core';
 import { readable } from './bid-text';
 import { colombianDay } from './colombian-day';
-import { Match, STAGE_LABELS } from './dashboard.model';
-import { HEIGHT, buildSkyline } from './skyline.geometry';
+import { FULL_SCORE, Match } from './dashboard.model';
+import { Block, HEIGHT, buildSkyline } from './skyline.geometry';
 
 /** Share of the street each date label needs on wide and on narrow screens. */
 const WIDE_LABEL_SHARE = 0.06;
@@ -23,11 +23,10 @@ const NARROW_LABEL_SHARE = 0.2;
 export class Skyline {
   readonly matches = input.required<Match[]>();
   readonly selected = model<Match>();
-  readonly selectedDay = model<string | null>(null);
 
   protected readonly height = HEIGHT;
-  protected readonly tones = ['bronze', 'gray', 'accent', 'light'];
-  protected readonly stageLabels = STAGE_LABELS;
+  protected readonly tones = ['full', 'partial', 'interested', 'selected'];
+  protected readonly fullScore = FULL_SCORE;
   protected readonly readable = readable;
   protected readonly hovered = signal<number | null>(null);
 
@@ -42,27 +41,24 @@ export class Skyline {
     }));
   });
 
-  /** The building named in the callout: the one under the pointer, or else the selected bid. */
-  protected readonly focus = computed(() => {
-    const { buildings } = this.skyline();
-    const index = this.hovered() ?? buildings.findIndex(({ match }) => match === this.selected());
-    const building = buildings[index];
-    return building && { ...building, position: ((index + 0.5) / buildings.length) * 100 };
+  protected readonly selectedDay = computed(() => {
+    const match = this.selected();
+    return match && colombianDay(match.opportunity.deadline);
   });
 
-  protected isDimmed(match: Match): boolean {
-    const day = this.selectedDay();
-    return day !== null && colombianDay(match.opportunity.deadline) !== day;
-  }
+  /** The building under the pointer, named in a callout. */
+  protected readonly hoveredBuilding = computed(() => {
+    const index = this.hovered();
+    const building = index === null ? undefined : this.skyline().buildings[index];
+    return building && { ...building, position: ((index! + 0.5) / this.count()) * 100 };
+  });
 
   protected point(event: PointerEvent): void {
     this.hovered.set(this.indexAt(event));
   }
 
   protected pick(event: MouseEvent): void {
-    const { match } = this.skyline().buildings[this.indexAt(event)];
-    if (this.isDimmed(match)) this.selectedDay.set(null);
-    this.selected.set(match);
+    this.selected.set(this.skyline().buildings[this.indexAt(event)].match);
   }
 
   /** Walk through the bids in closing order, unless the user is typing in a field. */
@@ -74,12 +70,11 @@ export class Skyline {
     if (!next) return;
     event.preventDefault();
     this.hovered.set(null);
-    if (this.isDimmed(next.match)) this.selectedDay.set(null);
     this.selected.set(next.match);
   }
 
-  protected toggleDay(day: string): void {
-    this.selectedDay.update((selected) => (selected === day ? null : day));
+  protected openDay({ start }: Block): void {
+    this.selected.set(this.skyline().buildings[start].match);
   }
 
   /** The days whose label fits without touching the previous one. */
