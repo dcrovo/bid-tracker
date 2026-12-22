@@ -1,0 +1,246 @@
+:host {
+  display: block;
+}
+
+/* Room for the value scale. */
+.scene,
+.street {
+  margin-left: 5rem;
+}
+
+.scene {
+  position: relative;
+  height: clamp(15rem, 38vh, 24rem);
+  margin-top: 5.5rem;
+}
+
+svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  cursor: pointer;
+}
+
+.sky {
+  fill: transparent;
+}
+
+.level {
+  position: absolute;
+  width: 100%;
+  border-top: 1px solid var(--line);
+}
+
+.level span {
+  position: absolute;
+  right: 100%;
+  padding-right: 0.6rem;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.bronze {
+  fill: var(--bronze);
+}
+
+.gray {
+  fill: var(--muted-mark);
+}
+
+.light {
+  fill: var(--text);
+}
+
+polygon {
+  fill: url(#floors-gray);
+  stroke: var(--muted-mark);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transform-origin: 0 100%;
+  animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  transition: opacity 150ms;
+}
+
+polygon.full-fit {
+  fill: url(#floors-bronze);
+  stroke: var(--bronze);
+}
+
+polygon.interest,
+polygon.draft {
+  fill: var(--background);
+}
+
+polygon.draft {
+  stroke-dasharray: 3 3;
+}
+
+polygon.dimmed {
+  opacity: 0.25;
+}
+
+polygon.focused {
+  stroke: var(--text);
+}
+
+polygon.focused:not(.interest, .draft) {
+  fill: url(#floors-light);
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  polygon {
+    animation: none;
+  }
+}
+
+/* The brand's thin line ending in a dot, used to point at a building. */
+.leader {
+  position: absolute;
+  bottom: auto;
+  top: 0;
+  border-left: 1px solid var(--text);
+  pointer-events: none;
+}
+
+.callout {
+  position: absolute;
+  bottom: 100%;
+  width: min(24rem, 50%);
+  padding: 0 0 0.25rem 0.9rem;
+  border-left: 1px solid var(--text);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.callout::before {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bronze);
+  content: '';
+}
+
+.callout.leftward {
+  padding: 0 0.9rem 0.25rem 0;
+  border-width: 0 1px 0 0;
+  border-right: 1px solid var(--text);
+  text-align: right;
+}
+
+.callout.leftward::before {
+  right: -4px;
+  left: auto;
+}
+
+.callout strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.callout span {
+  color: var(--text-muted);
+}
+
+.street {
+  display: flex;
+  border-top: 2px solid var(--bronze-deep);
+}
+
+.street button {
+  flex-basis: 0;
+  min-width: 0;
+  height: 1.9rem;
+  padding: 0 0 0 0.3rem;
+  border: 0;
+  border-left: 1px solid var(--charcoal);
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.street span {
+  display: none;
+}
+
+.street .on-wide {
+  display: inline;
+}
+
+.street button:hover,
+.street .selected {
+  background: var(--surface-raised);
+  color: var(--bronze);
+}
+
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+li i {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.8rem;
+  margin-right: 0.45rem;
+  border: 1px solid var(--bronze);
+  vertical-align: -0.1rem;
+}
+
+li .solid {
+  background: var(--bronze);
+}
+
+li .dashed {
+  border-style: dashed;
+}
+
+li .partial {
+  border-color: var(--muted-mark);
+  background: var(--muted-mark);
+}
+
+.reading {
+  margin-left: auto;
+}
+
+@media (max-width: 40rem) {
+  .scene {
+    margin-top: 8.5rem;
+  }
+
+  .callout {
+    width: 48%;
+  }
+
+  .street .on-wide {
+    display: none;
+  }
+
+  .street .on-narrow {
+    display: inline;
+  }
+}

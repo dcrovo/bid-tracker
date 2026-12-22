@@ -1,0 +1,50 @@
+@let bid = match().opportunity;
+<h2>{{ bid.title }}</h2>
+<p class="entity">{{ bid.entity }}</p>
+
+<dl class="facts">
+  <div class="deadline">
+    <dt>{{ deadlineLabels[bid.stage] }}</dt>
+    <dd>{{ bid.deadline | date: "EEEE d 'de' MMMM, h:mm a" : '-0500' }}</dd>
+  </div>
+  <div>
+    <dt>Cuantía</dt>
+    <dd>
+      {{
+        bid.estimatedValue === null
+          ? 'Sin publicar'
+          : (bid.estimatedValue | currency: 'COP' : '$' : '1.0-0')
+      }}
+    </dd>
+  </div>
+  <div>
+    <dt>Lugar</dt>
+    <dd>{{ bid.city }}, {{ bid.department }}</dd>
+  </div>
+  <div>
+    <dt>Modalidad</dt>
+    <dd>{{ bid.modality }}</dd>
+  </div>
+  <div>
+    <dt>Referencia</dt>
+    <dd>{{ bid.reference }}</dd>
+  </div>
+</dl>
+
+<h3>Encaje con tus preferencias: {{ match().score }} de 100</h3>
+<ul>
+  @for (criterion of match().criteria; track criterion.name) {
+    <li [class.met]="criterion.outcome === 'met'">
+      <span>{{ criterionLabels[criterion.name] }}</span>
+      <span>{{ outcomeLabels[criterion.outcome] }}</span>
+      <span>{{ criterion.points }}/{{ criterion.maxPoints }}</span>
+    </li>
+  }
+</ul>
+<p class="note">
+  Compara datos básicos del proceso. Los requisitos del pliego aún no se han revisado.
+</p>
+
+<h3>Objeto</h3>
+<p class="description">{{ bid.description }}</p>
+<a [href]="bid.url" target="_blank" rel="noopener">Abrir en SECOP II</a>

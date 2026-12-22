@@ -1,0 +1,222 @@
+/* The brand manual frames titles with a thin line that ends in a dot. */
+.lead {
+  position: relative;
+  max-width: 44rem;
+  padding: 1.25rem 0 0 1.25rem;
+  border: solid var(--charcoal);
+  border-width: 1px 0 0 1px;
+}
+
+.lead::after {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bronze);
+  content: '';
+}
+
+h1 {
+  font-size: clamp(1.6rem, 3.5vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.lead p,
+small {
+  color: var(--text-muted);
+}
+
+.lead p {
+  margin-top: 0.6rem;
+}
+
+.lead b {
+  color: var(--urgent);
+  font-weight: 600;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 2rem 0 1rem;
+}
+
+.filters input[type='search'] {
+  flex: 1 1 18rem;
+}
+
+.filters input[type='search'],
+select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.scope {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.scope button {
+  padding: 0.6rem 0.9rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+}
+
+.scope [aria-pressed='true'] {
+  background: var(--bronze);
+  color: var(--background);
+  font-weight: 600;
+}
+
+.results-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 2rem 0 0.75rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.results-heading button,
+.message button {
+  border: 0;
+  background: none;
+  color: var(--bronze);
+}
+
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ol button {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 9.5rem 7.5rem;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.9rem 0.75rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  transition: background 120ms;
+}
+
+ol button:hover {
+  background: var(--surface);
+}
+
+ol button.selected {
+  background: var(--surface-raised);
+}
+
+ol button.more {
+  display: block;
+  color: var(--bronze);
+  text-align: center;
+}
+
+.score {
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.score.full {
+  color: var(--bronze);
+}
+
+.score,
+.value,
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+.bid strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 500;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+small {
+  display: block;
+  font-size: 0.8rem;
+}
+
+.value,
+.time {
+  text-align: right;
+}
+
+.time.urgent {
+  color: var(--urgent);
+  font-weight: 600;
+}
+
+.time small {
+  font-weight: 400;
+}
+
+app-bid-detail {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+}
+
+.message {
+  padding: 2rem 0;
+  color: var(--text-muted);
+}
+
+@media (max-width: 64rem) {
+  .results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  app-bid-detail {
+    position: static;
+    grid-row: 1;
+    max-height: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  ol button {
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  }
+
+  .bid {
+    grid-column: 2 / -1;
+  }
+
+  .value {
+    grid-column: 2;
+    text-align: left;
+  }
+}

@@ -8,15 +8,33 @@ from bid_tracker.domain.models import CompanySettings, Opportunity, Outcome, Sta
 from bid_tracker.secop.mapper import COLOMBIA
 
 OPPORTUNITY = Opportunity(
-    id="CO1.BDOS.1", notice_id="CO1.NTC.1", reference="LP-1", title="Construcción de vías",
-    description="Mejoramiento de placa huella", entity="Municipio", entity_tax_id="1",
-    department="Quindío", city="Armenia", modality="Licitación pública Obra Publica",
-    contract_type="Obra", category_code="72141000", estimated_value=Decimal(500), stage=Stage.OFFERS,
-    status="Publicado", published_at=None, deadline=datetime(2027, 1, 10, tzinfo=COLOMBIA), url="https://example.test",
+    id="CO1.BDOS.1",
+    notice_id="CO1.NTC.1",
+    reference="LP-1",
+    title="Construcción de vías",
+    description="Mejoramiento de placa huella",
+    entity="Municipio",
+    entity_tax_id="1",
+    department="Quindío",
+    city="Armenia",
+    modality="Licitación pública Obra Publica",
+    contract_type="Obra",
+    category_code="72141000",
+    estimated_value=Decimal(500),
+    stage=Stage.OFFERS,
+    status="Publicado",
+    published_at=None,
+    deadline=datetime(2027, 1, 10, tzinfo=COLOMBIA),
+    url="https://example.test",
 )
 SETTINGS = CompanySettings(
-    contract_types=("obra",), keywords=("via", "interventoria"), excluded_keywords=("software",),
-    departments=("Quindio",), modalities=("Licitacion publica",), min_value=Decimal(100), max_value=Decimal(1000),
+    contract_types=("obra",),
+    keywords=("via", "interventoria"),
+    excluded_keywords=("software",),
+    departments=("Quindio",),
+    modalities=("Licitacion publica",),
+    min_value=Decimal(100),
+    max_value=Decimal(1000),
 )
 
 

@@ -11,13 +11,23 @@ NOW = datetime(2026, 12, 22, 13, tzinfo=COLOMBIA)
 
 def row(**changes):
     return {
-        "id_del_portafolio": "CO1.BDOS.1", "referencia_del_proceso": "LP-1", "entidad": "Municipio",
-        "nit_entidad": "1", "departamento_entidad": "Caldas", "ciudad_entidad": "Manizales",
-        "nombre_del_procedimiento": "Obra", "descripci_n_del_procedimiento": "Vía",
-        "modalidad_de_contratacion": "Licitación pública", "tipo_de_contrato": "Obra",
-        "codigo_principal_de_categoria": "V1.72141000", "precio_base": "1500",
-        "fase": "Presentación de oferta", "estado_del_procedimiento": "Publicado", "adjudicado": "No",
-        "fecha_de_ultima_publicaci": "2026-12-10T08:00:00.000", "fecha_de_recepcion_de": "2027-01-10T10:00:00.000",
+        "id_del_portafolio": "CO1.BDOS.1",
+        "referencia_del_proceso": "LP-1",
+        "entidad": "Municipio",
+        "nit_entidad": "1",
+        "departamento_entidad": "Caldas",
+        "ciudad_entidad": "Manizales",
+        "nombre_del_procedimiento": "Obra",
+        "descripci_n_del_procedimiento": "Vía",
+        "modalidad_de_contratacion": "Licitación pública",
+        "tipo_de_contrato": "Obra",
+        "codigo_principal_de_categoria": "V1.72141000",
+        "precio_base": "1500",
+        "fase": "Presentación de oferta",
+        "estado_del_procedimiento": "Publicado",
+        "adjudicado": "No",
+        "fecha_de_ultima_publicaci": "2026-12-10T08:00:00.000",
+        "fecha_de_recepcion_de": "2027-01-10T10:00:00.000",
         "urlproceso": {"url": "https://secop.test/Index?noticeUID=CO1.NTC.9&isModal=true"},
     } | changes
 
@@ -29,6 +39,11 @@ class MapperTest(unittest.TestCase):
         self.assertEqual(opportunity.category_code, "72141000")
         self.assertEqual(opportunity.deadline.isoformat(), "2027-01-10T10:00:00-05:00")
         self.assertIsNone(opportunity.published_at)
+
+    def test_removes_phases_from_names_even_when_truncated(self):
+        name = "Obra (etapa 2) (Manifestación de interés (Menor Cuantía)) (Presentación de of"
+        [opportunity] = to_opportunities([row(nombre_del_procedimiento=name)], NOW)
+        self.assertEqual(opportunity.title, "Obra (etapa 2)")
 
     def test_keeps_only_the_latest_phase(self):
         draft = row(fase="Presentación de observaciones", fecha_de_ultima_publicaci="2026-12-01T08:00:00.000")

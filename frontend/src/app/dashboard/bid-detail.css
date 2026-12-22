@@ -1,0 +1,94 @@
+:host {
+  display: block;
+  padding: 1.5rem;
+  border-radius: 6px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+h3 {
+  margin-top: 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.entity,
+dt,
+.note {
+  color: var(--text-muted);
+}
+
+.entity {
+  margin-top: 0.35rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+dt,
+.note {
+  font-size: 0.8rem;
+}
+
+.deadline {
+  grid-column: 1 / -1;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.deadline dd {
+  color: var(--bronze);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+ul {
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: 1fr 1fr 3rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+li.met {
+  color: var(--text);
+}
+
+li span:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.description {
+  max-height: 14rem;
+  margin: 0.5rem 0 1.25rem;
+  overflow: auto;
+  font-size: 0.9rem;
+}
+
+a {
+  display: inline-block;
+  padding: 0.6rem 1.1rem;
+  border-radius: 4px;
+  background: var(--bronze);
+  color: var(--background);
+  font-weight: 600;
+  text-decoration: none;
+}

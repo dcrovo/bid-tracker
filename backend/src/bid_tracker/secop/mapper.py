@@ -1,5 +1,6 @@
 """Translate SECOP II open-data rows into opportunities."""
 
+import re
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
@@ -11,6 +12,7 @@ from bid_tracker.domain.text import normalize
 Row = dict[str, Any]
 
 COLOMBIA = timezone(timedelta(hours=-5))
+PHASE_SUFFIX = re.compile(r"\s*\((?:Presentaci[oó]n de|Manifestaci[oó]n de|Fase de) .*$", re.DOTALL)
 CLOSED_STATUSES = {"cancelado", "seleccionado", "suspendido"}
 
 
@@ -30,8 +32,8 @@ def _to_opportunity(row: Row) -> Opportunity:
     return Opportunity(
         id=row["id_del_portafolio"],
         notice_id=url.partition("noticeUID=")[2].partition("&")[0],
-        reference=row["referencia_del_proceso"],
-        title=row["nombre_del_procedimiento"],
+        reference=_without_phases(row["referencia_del_proceso"]),
+        title=_without_phases(row["nombre_del_procedimiento"]),
         description=row["descripci_n_del_procedimiento"],
         entity=row["entidad"],
         entity_tax_id=row["nit_entidad"],
@@ -47,6 +49,11 @@ def _to_opportunity(row: Row) -> Opportunity:
         deadline=datetime.fromisoformat(row["fecha_de_recepcion_de"]).replace(tzinfo=COLOMBIA),
         url=url,
     )
+
+
+def _without_phases(text: str) -> str:
+    """SECOP appends every phase to names, as in "LP-1 (Manifestación de interés) (Presentación de oferta)"."""
+    return PHASE_SUFFIX.sub("", text).strip()
 
 
 def _is_open(row: Row) -> bool:

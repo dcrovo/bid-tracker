@@ -1,0 +1,112 @@
+@if (data.hasValue()) {
+  <section class="lead">
+    <h1>{{ fullFit().length | number }} licitaciones cumplen todas tus preferencias</h1>
+    <p>
+      <b>{{ urgentCount() | number }} cierran en {{ urgentDays }} días o menos.</b>
+      Las elegimos entre {{ data.value().openCount | number }} abiertas en SECOP II, consultado el
+      {{ data.value().refreshedAt | date: "d 'de' MMMM, h:mm a" : '-0500' }}
+    </p>
+  </section>
+
+  <app-skyline [matches]="filtered()" [(selected)]="selected" [(selectedDay)]="day" />
+
+  <form class="filters" (submit)="$event.preventDefault()">
+    <div class="scope" role="group" aria-label="Encaje">
+      <button type="button" [attr.aria-pressed]="onlyFullFit()" (click)="onlyFullFit.set(true)">
+        Encaje total
+      </button>
+      <button type="button" [attr.aria-pressed]="!onlyFullFit()" (click)="onlyFullFit.set(false)">
+        Todo tu sector
+      </button>
+    </div>
+    <input
+      type="search"
+      aria-label="Buscar"
+      placeholder="Buscar por objeto, entidad o ciudad"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+    <select aria-label="Fase" [value]="stage()" (change)="stage.set($any($event.target).value)">
+      <option value="">Todas las fases</option>
+      @for (option of stages; track option) {
+        <option [value]="option">{{ stageLabels[option] }}</option>
+      }
+    </select>
+    <select
+      aria-label="Departamento"
+      [value]="department()"
+      (change)="department.set($any($event.target).value)"
+    >
+      <option value="">Todos los departamentos</option>
+      @for (option of departments(); track option) {
+        <option [value]="option">{{ option }}</option>
+      }
+    </select>
+  </form>
+
+  <div class="results-heading">
+    <h2>
+      {{ results().length | number }} {{ results().length === 1 ? 'licitación' : 'licitaciones' }}
+      @if (day(); as selectedDay) {
+        que cierran el {{ selectedDay | date: "d 'de' MMMM" }}
+      }
+    </h2>
+    <button type="button" (click)="clearFilters()">Limpiar filtros</button>
+  </div>
+
+  <div class="results">
+    <ol>
+      @for (match of results().slice(0, visibleCount()); track match.opportunity.id) {
+        @let bid = match.opportunity;
+        @let left = daysLeft(match);
+        <li>
+          <button
+            type="button"
+            [class.selected]="match === selected()"
+            [attr.aria-pressed]="match === selected()"
+            (click)="select(match)"
+          >
+            <span
+              class="score"
+              [class.full]="match.score === 100"
+              [attr.aria-label]="'Encaje ' + match.score"
+            >
+              {{ match.score }}
+            </span>
+            <span class="bid">
+              <strong>{{ readable(bid.description) }}</strong>
+              <small>{{ bid.entity }}, {{ bid.department }}</small>
+            </span>
+            <span class="value">
+              {{
+                bid.estimatedValue === null
+                  ? 'Sin cuantía'
+                  : (bid.estimatedValue | currency: 'COP' : '$' : '1.0-0')
+              }}
+              <small>{{ stageLabels[bid.stage] }}</small>
+            </span>
+            <span class="time" [class.urgent]="left <= urgentDays">
+              {{ left === 0 ? 'Hoy' : left === 1 ? 'Mañana' : left + ' días' }}
+              <small>{{ bid.deadline | date: 'd MMM, h:mm a' : '-0500' }}</small>
+            </span>
+          </button>
+        </li>
+      } @empty {
+        <li class="message">Ninguna licitación coincide con estos filtros.</li>
+      }
+      @if (results().length > visibleCount()) {
+        <li><button type="button" class="more" (click)="showMore()">Mostrar más</button></li>
+      }
+    </ol>
+    @if (selected(); as match) {
+      <app-bid-detail [match]="match" />
+    }
+  </div>
+} @else if (data.error()) {
+  <p class="message">
+    No pudimos cargar las licitaciones.
+    <button type="button" (click)="data.reload()">Intentar de nuevo</button>
+  </p>
+} @else {
+  <p class="message">Consultando licitaciones…</p>
+}
