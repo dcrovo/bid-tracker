@@ -1,0 +1,64 @@
+import unittest
+from datetime import date, datetime
+from urllib.parse import parse_qs, urlparse
+
+from bid_tracker.domain.models import Stage
+from bid_tracker.secop.client import PAGE_SIZE, open_process_rows
+from bid_tracker.secop.mapper import COLOMBIA, to_opportunities
+
+NOW = datetime(2026, 12, 22, 13, tzinfo=COLOMBIA)
+
+
+def row(**changes):
+    return {
+        "id_del_portafolio": "CO1.BDOS.1", "referencia_del_proceso": "LP-1", "entidad": "Municipio",
+        "nit_entidad": "1", "departamento_entidad": "Caldas", "ciudad_entidad": "Manizales",
+        "nombre_del_procedimiento": "Obra", "descripci_n_del_procedimiento": "Vía",
+        "modalidad_de_contratacion": "Licitación pública", "tipo_de_contrato": "Obra",
+        "codigo_principal_de_categoria": "V1.72141000", "precio_base": "1500",
+        "fase": "Presentación de oferta", "estado_del_procedimiento": "Publicado", "adjudicado": "No",
+        "fecha_de_ultima_publicaci": "2026-12-10T08:00:00.000", "fecha_de_recepcion_de": "2027-01-10T10:00:00.000",
+        "urlproceso": {"url": "https://secop.test/Index?noticeUID=CO1.NTC.9&isModal=true"},
+    } | changes
+
+
+class MapperTest(unittest.TestCase):
+    def test_maps_a_row(self):
+        [opportunity] = to_opportunities([row()], NOW)
+        self.assertEqual(opportunity.notice_id, "CO1.NTC.9")
+        self.assertEqual(opportunity.category_code, "72141000")
+        self.assertEqual(opportunity.deadline.isoformat(), "2027-01-10T10:00:00-05:00")
+        self.assertIsNone(opportunity.published_at)
+
+    def test_keeps_only_the_latest_phase(self):
+        draft = row(fase="Presentación de observaciones", fecha_de_ultima_publicaci="2026-12-01T08:00:00.000")
+        for rows in ([draft, row()], [row(), draft]):
+            [opportunity] = to_opportunities(rows, NOW)
+            self.assertIs(opportunity.stage, Stage.OFFERS)
+
+    def test_a_cancelled_latest_phase_closes_the_process(self):
+        cancelled = row(estado_del_procedimiento="Cancelado", fecha_de_ultima_publicaci="2026-12-11T08:00:00.000")
+        self.assertEqual(to_opportunities([row(), cancelled], NOW), [])
+
+    def test_drops_deadlines_that_passed_earlier_today(self):
+        self.assertEqual(to_opportunities([row(fecha_de_recepcion_de="2026-12-22T08:00:00.000")], NOW), [])
+
+    def test_publication_time_is_utc(self):
+        [opportunity] = to_opportunities([row(fecha_de_publicacion_del="2026-12-17T10:45:14.673")], NOW)
+        self.assertEqual(opportunity.published_at.isoformat(), "2026-12-17T10:45:14.673000+00:00")
+
+    def test_zero_value_means_unpublished(self):
+        self.assertIsNone(to_opportunities([row(precio_base="0")], NOW)[0].estimated_value)
+
+
+class ClientTest(unittest.TestCase):
+    def test_reads_pages_until_a_short_one(self):
+        urls = []
+
+        def fetch(url):
+            urls.append(url)
+            return [{}] * (PAGE_SIZE if len(urls) == 1 else 2)
+
+        self.assertEqual(len(list(open_process_rows(date(2026, 12, 22), fetch))), PAGE_SIZE + 2)
+        offsets = [parse_qs(urlparse(url).query)["$offset"] for url in urls]
+        self.assertEqual(offsets, [["0"], [str(PAGE_SIZE)]])

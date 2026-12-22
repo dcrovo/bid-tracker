@@ -1,0 +1,83 @@
+"""Core business objects, independent of SECOP, storage and HTTP."""
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from decimal import Decimal
+from enum import StrEnum
+
+
+class Stage(StrEnum):
+    """What the published deadline is for."""
+
+    DRAFT = "draft"  # comments on the draft terms; offers are not accepted yet
+    INTEREST = "interest"  # companies must register interest to be allowed to bid
+    OFFERS = "offers"  # offers are being received
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True, slots=True)
+class Opportunity:
+    id: str
+    notice_id: str
+    reference: str
+    title: str
+    description: str
+    entity: str
+    entity_tax_id: str
+    department: str
+    city: str
+    modality: str
+    contract_type: str
+    category_code: str
+    estimated_value: Decimal | None
+    stage: Stage
+    status: str
+    published_at: datetime | None
+    deadline: datetime
+    url: str
+
+
+@dataclass(frozen=True, slots=True)
+class CompanySettings:
+    """What the company looks for. An empty preference means "any"."""
+
+    contract_types: tuple[str, ...] = ()
+    keywords: tuple[str, ...] = ()
+    excluded_keywords: tuple[str, ...] = ()
+    departments: tuple[str, ...] = ()
+    modalities: tuple[str, ...] = ()
+    min_value: Decimal | None = None
+    max_value: Decimal | None = None
+
+    def __post_init__(self) -> None:
+        if not self.contract_types and not self.keywords:
+            raise ValueError("Company settings need at least one contract type or keyword.")
+        if self.min_value is not None and self.max_value is not None and self.min_value > self.max_value:
+            raise ValueError("The minimum value cannot exceed the maximum value.")
+
+
+class Outcome(StrEnum):
+    MET = "met"
+    NOT_MET = "not_met"
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True, slots=True)
+class Criterion:
+    name: str
+    outcome: Outcome
+    points: int
+    max_points: int
+
+
+@dataclass(frozen=True, slots=True)
+class Match:
+    """How well an opportunity fits the company settings, with the evidence."""
+
+    opportunity: Opportunity
+    criteria: tuple[Criterion, ...]
+    matched_keywords: tuple[str, ...] = field(default=())
+
+    @property
+    def score(self) -> int:
+        return sum(criterion.points for criterion in self.criteria)
