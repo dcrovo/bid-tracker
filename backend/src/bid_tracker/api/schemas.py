@@ -140,3 +140,29 @@ class MarketGroupOut(Schema):
     open: BidTotalOut
     drafts: BidTotalOut
     others: BidTotalOut
+    planned: BidTotalOut
+
+
+class PlanCoverageOut(Schema):
+    year: int
+    entities: int
+    entities_the_year_before: int
+
+
+class PlannedPurchaseOut(Schema):
+    id: str
+    year: int
+    month: int | None
+    entity_code: str
+    entity: str
+    department: str
+    description: str
+    modality: str
+    contract_type: str
+    value: int | None
+    value_warning: str | None
+
+
+class PlannedOut(Schema):
+    coverage: PlanCoverageOut | None
+    purchases: list[PlannedPurchaseOut]

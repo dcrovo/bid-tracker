@@ -20,6 +20,9 @@ from bid_tracker.api.schemas import (
     MatchOut,
     OpportunityOut,
     PassageOut,
+    PlanCoverageOut,
+    PlannedOut,
+    PlannedPurchaseOut,
     PublishedFileOut,
     SettingsSchema,
     SignInIn,
@@ -227,6 +230,20 @@ def create_app(
         bids = market.bids(datetime.now(COLOMBIA), contract_type or (), department, entity)
         warnings = market.value_warnings(bids)
         return [_opportunity_out(bid, warnings) for bid in bids]
+
+    @app.get("/api/market/planned", dependencies=[Depends(signed_in)])
+    def market_planned(
+        contract_type: Annotated[list[str] | None, Query()] = None,
+        department: str | None = None,
+        entity: str | None = None,
+        limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    ) -> PlannedOut:
+        """The largest planned purchases, and how many entities have published their plan."""
+        items = market.planned(limit, contract_type or (), department, entity)
+        return PlannedOut(
+            coverage=PlanCoverageOut.model_validate(coverage) if (coverage := market.coverage()) else None,
+            purchases=[PlannedPurchaseOut.model_validate(item) for item in items],
+        )
 
     @app.get("/api/market/{dimension}", dependencies=[Depends(signed_in)])
     def market_groups(

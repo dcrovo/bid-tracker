@@ -5,8 +5,8 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from bid_tracker.domain.models import Stage
-from bid_tracker.import_market import import_market
-from bid_tracker.market import BidTotal, Dimension, Market
+from bid_tracker.import_market import import_market, import_plans
+from bid_tracker.market import BidTotal, Dimension, Market, PlanCoverage
 from tests.test_matching import OPPORTUNITY
 from tests.test_store import LATER, NOW
 
@@ -133,3 +133,92 @@ def test_an_empty_answer_keeps_the_previous_totals(market):
     with pytest.raises(RuntimeError):
         import_market(market, NOW, lambda url: [])
     assert market.groups(Dimension.ENTITY, NOW) == before
+
+
+def purchase(name, **changes):
+    return {
+        "id": name,
+        "fecha_version": "2026-12-01",
+        "fecha_esperada_de_recepcion": "Marzo",
+        "codigo_entidad": "700",
+        "nombre_entidad": "Entidad 700",
+        "descripcion": "Vía",
+        "modalidad": "LICITACION PUBLICA (OBRA PUBLICA)",
+        "categorias_unspsc": "72141000;81101500",
+        "valor_total_esperado": "1000.0",
+    } | changes
+
+
+def plans_of(purchases, limit="490000000"):
+    """Stand in for the purchase plans: two entities last year, one so far for the next."""
+
+    def fetch(url):
+        where = parse_qs(urlparse(url).query)["$where"][0]
+        if "annio" in where:
+            return purchases if "annio = 2027" in where else []
+        codes = ["700"] if "2027" in where else ["700", "800"]
+        return [
+            {"codigo_entidad": code, "departamento_paa": "Otro", "presupuesto_menor_cuantia": limit} for code in codes
+        ]
+
+    return fetch
+
+
+def test_planned_money_stays_apart_and_says_how_many_entities_it_covers(market):
+    review = {"modalidad": "CONCURSO DE MERITOS ABIERTO", "descripcion": "Interventoría de la vía"}
+    purchases = [
+        purchase("road", valor_total_esperado="1.0"),
+        purchase("road", fecha_version="2026-12-05"),
+        purchase("review", valor_total_esperado="0", **review),
+        purchase("typo", modalidad="MINIMA CUANTIA", valor_total_esperado=str(6 * BILLION), categorias_unspsc="4323"),
+    ]
+    import_plans(market, NOW, plans_of(purchases))
+
+    group = by_key(market.groups(Dimension.ENTITY, NOW))["700"]
+    assert group.planned == BidTotal(value=1000, bids=3, without_value=1, doubtful=1)
+    assert (group.open.value, group.awarded_value) == (50, 5 * BILLION + 100)
+    assert by_key(market.groups(Dimension.DEPARTMENT, NOW))["Caldas"].planned.bids == 3
+    assert by_key(market.groups(Dimension.YEAR, NOW))["2027"].planned.value == 1000
+    assert by_key(market.groups(Dimension.CONTRACT_TYPE, NOW, ["Obra"]))["Obra"].planned.bids == 1
+    assert market.coverage() == PlanCoverage(year=2027, entities=1, entities_the_year_before=2)
+
+    typo, road, review = market.planned(10)
+    assert "su límite de mínima cuantía (49 millones de pesos)" in typo.value_warning
+    assert (road.month, road.contract_type, road.value_warning) == (3, "Obra", None)
+    assert review.contract_type == "Interventoría"
+    assert market.planned(10, department="Huila") == []
+
+
+def test_a_planned_minima_cuantia_over_its_limit_is_not_added(market):
+    minima = {"modalidad": "MINIMA CUANTIA"}
+    fits = purchase("fits", valor_total_esperado="50000000", **minima)
+    contradicts = purchase("contradicts", valor_total_esperado="618000000", **minima)
+    import_plans(market, NOW, plans_of([fits, contradicts]))
+    first, second = market.planned(10)
+    assert "esa modalidad llega hasta 49 millones de pesos" in first.value_warning
+    assert second.value_warning is None
+
+
+def test_only_the_months_ahead_count_once_the_year_has_started(market):
+    purchases = [purchase("past"), purchase("ahead", fecha_esperada_de_recepcion="Junio"), purchase("undated")]
+    purchases[2]["fecha_esperada_de_recepcion"] = "No Definido"
+    import_plans(market, NOW.replace(year=2027, month=5), plans_of(purchases))
+    assert {item.id for item in market.planned(10)} == {"ahead", "undated"}
+
+
+@pytest.mark.parametrize(
+    ("limit", "text"),
+    [("490000000", "su límite de menor cuantía (490 millones"), ("999999999999", "el límite usual de menor cuantía")],
+)
+def test_warnings_use_the_limit_of_the_entity_when_it_is_believable(market, limit, text):
+    import_plans(market, NOW, plans_of([], limit))
+    bid = replace(OPPORTUNITY, modality="Selección Abreviada de Menor Cuantía", estimated_value=Decimal(18 * BILLION))
+    [warning] = market.value_warnings([bid]).values()
+    assert text in warning
+
+
+def test_missing_plans_keep_the_previous_ones(market):
+    import_plans(market, NOW, plans_of([purchase("road")]))
+    with pytest.raises(RuntimeError):
+        import_plans(market, NOW, lambda url: [])
+    assert len(market.planned(10)) == 1

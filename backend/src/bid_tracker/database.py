@@ -37,6 +37,28 @@ market_totals = Table(
     Column("contracts", Integer, nullable=False),
     Column("doubtful_contracts", Integer, nullable=False),
 )
+purchase_plans = Table(
+    "purchase_plans",
+    metadata,
+    Column("entity_code", String, primary_key=True),
+    Column("year", Integer, primary_key=True),
+    Column("menor_cuantia_limit", BigInteger),
+)
+planned_purchases = Table(
+    "planned_purchases",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("year", Integer, nullable=False),
+    Column("month", Integer),
+    Column("entity_code", String, nullable=False, index=True),
+    Column("entity", String, nullable=False),
+    Column("department", String, nullable=False, index=True),
+    Column("description", String, nullable=False),
+    Column("modality", String, nullable=False),
+    Column("contract_type", String, nullable=False),
+    Column("value", BigInteger),
+    Column("value_warning", String),
+)
 companies = Table(
     "companies",
     metadata,

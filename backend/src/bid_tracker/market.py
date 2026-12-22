@@ -1,17 +1,19 @@
-"""How much public money there is to compete for: what was awarded, and what is open now."""
+"""How much public money there is to compete for: what was awarded, is open now, and is planned."""
 
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import Engine, delete, func, insert, select
+from sqlalchemy import ColumnElement, Engine, case, delete, func, insert, select
 
-from bid_tracker.database import market_entities, market_totals
+from bid_tracker.database import market_entities, market_totals, planned_purchases, purchase_plans
 from bid_tracker.domain.models import Opportunity, Stage
-from bid_tracker.domain.money import grouped, pesos
 from bid_tracker.domain.text import normalize
+from bid_tracker.domain.value_check import plan_warning, value_warning
 from bid_tracker.secop.contracts import Entity, Total, TotalKey
+from bid_tracker.secop.plans import Plan, PlannedPurchase
 from bid_tracker.store import Store
 
 
@@ -30,9 +32,12 @@ KEY_COLUMNS = {
 }
 
 
-# The law caps these modalities at about 1,750 and 175 million pesos in 2026. A few
-# exceptions go over, so only values more than ten times larger call for a check.
-UNUSUAL_VALUES = {"menor cuantia": 20_000_000_000, "minima cuantia": 2_000_000_000}
+PLANNED_KEY_COLUMNS = {
+    Dimension.ENTITY: planned_purchases.c.entity_code,
+    Dimension.DEPARTMENT: planned_purchases.c.department,
+    Dimension.CONTRACT_TYPE: planned_purchases.c.contract_type,
+    Dimension.YEAR: planned_purchases.c.year,
+}
 
 # Entities ask for quotes this way; no contract comes out of it.
 INFORMATION_REQUEST = "solicitud de informacion"
@@ -59,7 +64,7 @@ class BidTotal:
 
 @dataclass(slots=True)
 class MarketGroup:
-    """Awarded and open money are never added: most open bids will become awards later."""
+    """Awarded, open and planned money are never added: the same purchase moves from one to the next."""
 
     key: str
     name: str
@@ -70,6 +75,7 @@ class MarketGroup:
     open: BidTotal = field(default_factory=BidTotal)  # accepting offers or registrations of interest
     drafts: BidTotal = field(default_factory=BidTotal)
     others: BidTotal = field(default_factory=BidTotal)  # unpublished, closed to new companies, or unclear
+    planned: BidTotal = field(default_factory=BidTotal)
 
     def add(self, bid: Opportunity, is_doubtful: bool) -> None:
         if bid.stage in {Stage.OFFERS, Stage.INTEREST}:
@@ -78,6 +84,18 @@ class MarketGroup:
             self.drafts.add(bid, is_doubtful)
         else:
             self.others.add(bid, is_doubtful)
+
+
+@dataclass(frozen=True, slots=True)
+class PlanCoverage:
+    """How many entities have published their plan, next to the year before, when most had."""
+
+    year: int
+    entities: int
+    entities_the_year_before: int
+
+
+_departments = select(market_entities.c.code, market_entities.c.department)
 
 
 class Market:
@@ -132,31 +150,84 @@ class Market:
         return sorted(found, key=lambda bid: bid.estimated_value or 0, reverse=True)
 
     def value_warnings(self, bids: Iterable[Opportunity]) -> dict[str, str]:
-        """Say why the value of a bid looks like a typing error, by bid.
+        """Say why the value of a bid looks like a typing error, by bid."""
+        check = self._value_checker()
+        warnings = {bid.id: check(bid.entity_code, bid.modality, bid.estimated_value) for bid in bids}
+        return {bid_id: warning for bid_id, warning in warnings.items() if warning}
 
-        A large value is not enough: it must be far over what its modality allows
-        and over everything the entity has awarded in the years we know.
-        """
-        unusual = [bid for bid in bids if _is_unusual(bid)]
-        if not unusual:
-            return {}
-        query = (
-            select(market_totals.c.entity_code, func.sum(market_totals.c.value))
-            .where(market_totals.c.entity_code.in_({bid.entity_code for bid in unusual}))
-            .group_by(market_totals.c.entity_code)
+    def _value_checker(self) -> Callable[[str, str, Decimal | int | None], str | None]:
+        """Load each entity's history once, to check many values."""
+        awarded_by_entity = select(market_totals.c.entity_code, func.sum(market_totals.c.value)).group_by(
+            market_totals.c.entity_code
+        )
+        # An entity's limit changes every year. The highest one avoids false warnings.
+        limit_by_entity = select(purchase_plans.c.entity_code, func.max(purchase_plans.c.menor_cuantia_limit)).group_by(
+            purchase_plans.c.entity_code
         )
         with self._engine.connect() as connection:
-            awarded: dict[str, int] = {code: total for code, total in connection.execute(query)}
+            awarded: dict[str, int] = {code: int(total) for code, total in connection.execute(awarded_by_entity)}
+            limits: dict[str, int | None] = {code: limit for code, limit in connection.execute(limit_by_entity)}
             since = connection.scalar(select(func.min(market_totals.c.year)))
-        return {
-            bid.id: (
-                f"La entidad publicó {pesos(bid.estimated_value)}. Es {grouped(bid.estimated_value / total)} veces "
-                f"todo lo que ha adjudicado en procesos competitivos desde {since} ({pesos(total)}) y más de diez "
-                "veces el tope usual de esta modalidad. Confirma el valor en los documentos."
+
+        def check(entity_code: str, modality: str, value: Decimal | int | None) -> str | None:
+            return value_warning(value, modality, limits.get(entity_code), awarded.get(entity_code, 0), since)
+
+        return check
+
+    def replace_plans(self, plans: Sequence[Plan], purchases: Iterable[PlannedPurchase]) -> None:
+        with self._engine.begin() as connection:
+            connection.execute(delete(purchase_plans))
+            connection.execute(
+                insert(purchase_plans),
+                [
+                    {
+                        "entity_code": plan.entity_code,
+                        "year": plan.year,
+                        "menor_cuantia_limit": plan.menor_cuantia_limit,
+                    }
+                    for plan in plans
+                ],
             )
-            for bid in unusual
-            if bid.estimated_value and (total := awarded.get(bid.entity_code, 0)) and bid.estimated_value > total
-        }
+            places = {code: place for code, place in connection.execute(_departments)}
+        # Entities already in the market keep their department there, so both sides group alike.
+        places = {plan.entity_code: plan.department for plan in plans} | places
+        limits = {plan.entity_code: plan.menor_cuantia_limit for plan in plans if plan.menor_cuantia_limit}
+        check = self._value_checker()
+        rows = [
+            asdict(purchase)
+            | {
+                "department": places.get(purchase.entity_code, "No Definido"),
+                "value_warning": check(purchase.entity_code, purchase.modality, purchase.value)
+                or plan_warning(purchase.value, purchase.modality, limits.get(purchase.entity_code)),
+            }
+            for purchase in purchases
+        ]
+        with self._engine.begin() as connection:
+            connection.execute(delete(planned_purchases))
+            if rows:
+                connection.execute(insert(planned_purchases), rows)
+
+    def coverage(self) -> PlanCoverage | None:
+        query = select(purchase_plans.c.year, func.count()).group_by(purchase_plans.c.year)
+        with self._engine.connect() as connection:
+            counts: dict[int, int] = {year: count for year, count in connection.execute(query)}
+        year = max(counts, default=None)
+        return PlanCoverage(year, counts[year], counts.get(year - 1, 0)) if year else None
+
+    def planned(
+        self,
+        limit: int,
+        contract_types: Sequence[str] = (),
+        department: str | None = None,
+        entity_code: str | None = None,
+    ) -> list[PlannedPurchase]:
+        """The largest planned purchases."""
+        query = select(planned_purchases).where(*_planned_filters(contract_types, department))
+        if entity_code is not None:
+            query = query.where(planned_purchases.c.entity_code == entity_code)
+        query = query.order_by(planned_purchases.c.value.desc().nulls_last()).limit(limit)
+        with self._engine.connect() as connection:
+            return [PlannedPurchase(**row) for row in connection.execute(query).mappings()]
 
     def groups(
         self,
@@ -166,14 +237,47 @@ class Market:
         department: str | None = None,
         year: int | None = None,
     ) -> list[MarketGroup]:
-        """Return every group with money, the largest award total first. Open bids have no year to group by."""
+        """Return every group with money, the largest award total first.
+
+        The year only filters awards. Open bids have no year to group by.
+        """
         groups = self._awarded(dimension, contract_types, department, year)
         if dimension is not Dimension.YEAR:
             bids = self.bids(now, contract_types, department)
             warnings = self.value_warnings(bids)
             for bid in bids:
                 _group_of(groups, dimension, bid).add(bid, bid.id in warnings)
+        self._add_planned(groups, dimension, contract_types, department)
         return sorted(groups.values(), key=lambda group: (-group.awarded_value, -group.open.value, group.name))
+
+    def _add_planned(
+        self,
+        groups: dict[str, MarketGroup],
+        dimension: Dimension,
+        contract_types: Sequence[str],
+        department: str | None,
+    ) -> None:
+        key, value = PLANNED_KEY_COLUMNS[dimension], planned_purchases.c.value
+        is_doubtful = planned_purchases.c.value_warning.is_not(None)
+        query = (
+            select(
+                key,
+                func.max(planned_purchases.c.entity),
+                func.max(planned_purchases.c.department),
+                func.sum(case((is_doubtful, 0), else_=func.coalesce(value, 0))),
+                func.count(),
+                func.count().filter(value.is_(None)),
+                func.count().filter(is_doubtful),
+            )
+            .where(*_planned_filters(contract_types, department))
+            .group_by(key)
+        )
+        is_entity = dimension is Dimension.ENTITY
+        with self._engine.connect() as connection:
+            for key, name, place, total, purchases, without_value, doubtful in connection.execute(query):
+                new = MarketGroup(str(key), name if is_entity else str(key), place if is_entity else None)
+                group = groups.setdefault(new.key, new)
+                group.planned = BidTotal(int(total), purchases, without_value, doubtful)
 
     def _awarded(
         self, dimension: Dimension, contract_types: Sequence[str], department: str | None, year: int | None
@@ -212,9 +316,13 @@ class Market:
             }
 
 
-def _is_unusual(bid: Opportunity) -> bool:
-    modality, value = normalize(bid.modality), bid.estimated_value or 0
-    return any(name in modality and value > limit for name, limit in UNUSUAL_VALUES.items())
+def _planned_filters(contract_types: Sequence[str], department: str | None) -> list[ColumnElement[bool]]:
+    filters: list[ColumnElement[bool]] = []
+    if contract_types:
+        filters.append(planned_purchases.c.contract_type.in_(contract_types))
+    if department is not None:
+        filters.append(planned_purchases.c.department == department)
+    return filters
 
 
 def _group_of(groups: dict[str, MarketGroup], dimension: Dimension, bid: Opportunity) -> MarketGroup:

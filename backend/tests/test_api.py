@@ -169,3 +169,7 @@ def test_market_shows_the_bids_behind_a_total(client):
     assert len(bids) == group["open"]["bids"] == 2
     assert {bid["url"] for bid in bids} == {OPPORTUNITY.url}
     assert not any(bid["valueWarning"] for bid in bids)
+
+
+def test_market_says_when_there_are_no_plans_yet(client):
+    assert client.get("/api/market/planned").json() == {"coverage": None, "purchases": []}
