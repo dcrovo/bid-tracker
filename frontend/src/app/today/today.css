@@ -1,0 +1,34 @@
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 22px 48px;
+  padding: 14px var(--space-xl) var(--space-l);
+}
+
+header p {
+  margin-top: 10px;
+  font-size: var(--text-lead);
+}
+
+.view {
+  display: block;
+  animation: enter var(--time-enter) var(--ease-arrive) both;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+.notice {
+  padding: 14px var(--space-xl) var(--space-m);
+}
+
+.loader {
+  display: block;
+  margin: 120px auto;
+}

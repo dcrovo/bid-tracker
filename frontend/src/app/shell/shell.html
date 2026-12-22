@@ -1,0 +1,39 @@
+<header>
+  <svg viewBox="0 0 1440 108" preserveAspectRatio="none" aria-hidden="true">
+    <path class="fill" d="M0 0H1440V106Q720 52 0 106Z" />
+    <path class="edge" d="M0 106Q720 52 1440 106" />
+  </svg>
+  <a class="logo" routerLink="/hoy" [attr.aria-label]="texts.inicio">
+    <img src="logo.svg" alt="" width="128" height="46" />
+  </a>
+  <nav [attr.aria-label]="texts.principal">
+    @for (place of places; track place.path) {
+      <a
+        [routerLink]="place.path"
+        [class.current]="current() === place.path"
+        [attr.aria-current]="current() === place.path ? 'page' : null"
+      >
+        <span #stop [attr.data-path]="place.path">{{ place.name }}</span>
+      </a>
+    }
+  </nav>
+  @if (user(); as user) {
+    <a
+      class="company"
+      [routerLink]="companyPath"
+      [class.current]="current() === companyPath"
+      [attr.aria-current]="current() === companyPath ? 'page' : null"
+    >
+      {{ user.companyName }}
+      <span #stop class="initial" [attr.data-path]="companyPath" aria-hidden="true">
+        {{ user.email[0].toUpperCase() }}
+      </span>
+    </a>
+  }
+  @if (along() !== null) {
+    <i class="dot" [style.--along]="along()"></i>
+  }
+</header>
+<main>
+  <router-outlet />
+</main>

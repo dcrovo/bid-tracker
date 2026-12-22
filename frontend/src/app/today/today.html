@@ -1,0 +1,35 @@
+<header>
+  <div>
+    <h1>{{ texts.hoy.titulo }}</h1>
+    @if (bids.data.hasValue()) {
+      <p class="muted">{{ next() }}</p>
+    }
+  </div>
+  <app-view-switch #views />
+</header>
+
+@if (bids.data.error()) {
+  <p class="notice">
+    {{ texts.comun.sinConexion }}
+    <button type="button" class="link" (click)="bids.data.reload()">
+      {{ texts.comun.reintentar }}
+    </button>
+  </p>
+} @else if (bids.data.hasValue()) {
+  @switch (views.view()) {
+    @case ('orbita') {
+      <app-orbit
+        class="view"
+        [bids]="shown()"
+        [now]="now()"
+        (decided)="bids.decide($event.bid, $event.decision)"
+      />
+      <p class="notice muted">{{ rest() }}</p>
+    }
+    @default {
+      <app-pending class="view" />
+    }
+  }
+} @else {
+  <img class="loader" src="loader.svg" alt="" width="96" height="96" />
+}

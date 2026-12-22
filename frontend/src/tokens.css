@@ -1,17 +1,70 @@
-/* IO Bid: Grafito palette, Montserrat. Matte colours: no gradients, glows or gloss. */
+/* IO Bid: every colour, size and movement of the app. Matte: no shadows, glows or decorative gradients. */
 :root {
+  --font-family: 'Montserrat Variable', sans-serif;
+
   --color-background: #16181a;
   --color-surface: #1e2123;
-  --color-surface-raised: #282c2f;
   --color-line: #3a3f42;
   --color-text: #dad6ce;
   --color-text-muted: #a5a39d;
-  --color-mark-muted: #6f777b;
   --color-bronze: #b08d68;
-  --color-on-bronze: #16181a;
-  --color-accent: #8199a8;
+  --color-focus: #8199a8;
   --color-complies: #8daa94;
   --color-review: #c4a766;
   --color-fails: #c27e6c;
-  --font-family: 'Montserrat Variable', sans-serif;
+  --color-action: var(--color-bronze);
+  --color-on-action: #16181a;
+  /* Text on bronze areas and on the pill of the switcher, in both themes. */
+  --color-ink: #16181a;
+  --color-paper: #dad6ce;
+
+  --text-small: 15px;
+  --text-body: 17px;
+  --text-lead: 18px;
+  --text-subheading: 20px;
+  --text-heading: 26px;
+  --text-figure: 30px;
+  --text-title: 42px;
+  --text-day: 58px;
+
+  --space-xs: 8px;
+  --space-s: 12px;
+  --space-m: 20px;
+  --space-l: 28px;
+  --space-xl: 40px;
+
+  --control-height: 46px;
+  --field-height: 52px;
+  --pill: 30px;
+
+  --ease-travel: cubic-bezier(0.3, 0.1, 0.2, 1);
+  --ease-arrive: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --time-travel: 0.9s;
+  --time-switch: 0.6s;
+  --time-enter: 0.7s;
+  --time-touch: 0.3s;
+}
+
+/* The light panels use the same names with their own values. */
+.light {
+  --color-background: #dad6ce;
+  --color-line: #b5b0a6;
+  --color-text: #16181a;
+  --color-text-muted: #53514c;
+  --color-bronze: #6b4c2f;
+  --color-focus: #38505f;
+  --color-complies: #2f5539;
+  --color-review: #664e0e;
+  --color-fails: #7e3826;
+  --color-action: #16181a;
+  --color-on-action: #dad6ce;
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+@media (max-width: 600px) {
+  :root {
+    --text-title: 33px;
+    --space-xl: 22px;
+  }
 }

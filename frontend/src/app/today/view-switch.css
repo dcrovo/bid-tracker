@@ -1,0 +1,59 @@
+:host {
+  width: 580px;
+  max-width: 100%;
+}
+
+div {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: var(--pill);
+  background: var(--color-surface);
+}
+
+i {
+  position: absolute;
+  top: 0;
+  width: 25%;
+  height: 100%;
+  border-radius: var(--pill);
+  background: var(--color-paper);
+  transition: left var(--time-switch) var(--ease-travel);
+}
+
+button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pill);
+  background: transparent;
+  font-size: var(--text-body);
+  font-weight: 600;
+  transition: color var(--time-touch);
+}
+
+button[aria-pressed='true'] {
+  color: var(--color-ink);
+}
+
+svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+@media (max-width: 600px) {
+  button {
+    flex-direction: column;
+    gap: 4px;
+    height: 72px;
+    font-size: 14px;
+  }
+}

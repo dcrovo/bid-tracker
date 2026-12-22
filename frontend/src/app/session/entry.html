@@ -1,0 +1,56 @@
+<main>
+  <svg class="orbit" viewBox="0 0 900 900" aria-hidden="true">
+    <circle class="ring" cx="420" cy="450" r="270" />
+    <g transform="rotate(41.76 420 450)">
+      <path class="gap" d="M-210 450A630 154 0 0 0 1050 450" />
+      <path class="path" d="M-210 450A630 154 0 0 0 1050 450" />
+    </g>
+  </svg>
+
+  <div class="panel">
+    <img src="logo.svg" alt="IO Bid" width="155" height="56" />
+
+    @if (invitation(); as invited) {
+      <form (submit)="accept($event)">
+        <h1>{{ fill(texts.invitacionTitulo, { company: invited.companyName }) }}</h1>
+        <p class="help">{{ texts.invitacionTexto }}</p>
+        <input type="email" autocomplete="username" [value]="invited.email" hidden />
+        <label for="new-password">{{ texts.claveNueva }}</label>
+        <input
+          #entry
+          id="new-password"
+          type="password"
+          autocomplete="new-password"
+          aria-describedby="password-hint"
+          (input)="newPassword.set(entry.value)"
+        />
+        <div class="meter" [class.complete]="!missing()" aria-hidden="true">
+          @for (segment of segments; track segment) {
+            <i [class.on]="segment < newPassword().length"></i>
+          }
+        </div>
+        <p id="password-hint" class="hint" aria-live="polite">{{ passwordHint() }}</p>
+        <button class="button" [disabled]="missing() || isSending()">{{ texts.crear }}</button>
+      </form>
+      <button type="button" class="link" (click)="invitation.set(null)">
+        {{ texts.tengoCuenta }}
+      </button>
+    } @else if (isReady()) {
+      <form (submit)="signIn($event, email.value, password.value)">
+        <h1>{{ texts.titulo }}</h1>
+        <label for="email">{{ texts.correo }}</label>
+        <input #email id="email" type="email" autocomplete="username" required />
+        <label for="password">{{ texts.clave }}</label>
+        <input #password id="password" type="password" autocomplete="current-password" required />
+        <button class="button" [disabled]="isSending()">{{ texts.boton }}</button>
+      </form>
+      <button type="button" class="link" (click)="isExplaining.set(true)">
+        {{ texts.tengoInvitacion }}
+      </button>
+      <p class="explanation" aria-live="polite">
+        {{ isExplaining() ? texts.dondeInvitacion : '' }}
+      </p>
+    }
+    <p class="problem" role="alert">{{ problem() }}</p>
+  </div>
+</main>

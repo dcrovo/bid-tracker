@@ -1,7 +1,15 @@
+/* Where the dot of the menu is, from 0 to 1. Registered so it can travel along the curve. */
+@property --along {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 :root {
   color-scheme: dark;
   font-family: var(--font-family);
-  font-size: 15px;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
   line-height: 1.5;
 }
 
@@ -18,10 +26,15 @@ body {
 h1,
 h2,
 h3,
-p,
-dl,
-dd {
+p {
   margin: 0;
+}
+
+h1 {
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
 button,
@@ -35,52 +48,71 @@ button {
   cursor: pointer;
 }
 
+a {
+  color: var(--color-bronze);
+}
+
 :focus-visible {
-  outline: 2px solid var(--color-bronze);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* Reusable parts */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  padding: 0 24px;
+  border: 1px solid var(--color-action);
+  border-radius: var(--pill);
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font-size: var(--text-body);
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity var(--time-touch);
+}
+
+.button:hover {
+  opacity: 0.86;
+}
+
+.button.quiet {
+  background: transparent;
+  color: var(--color-text);
+}
+
+.button:disabled {
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-body);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.problem {
+  color: var(--color-fails);
+  font-size: var(--text-body);
+}
+
+.muted {
+  color: var(--color-text-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
   * {
+    animation: none !important;
     transition: none !important;
   }
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-/* A bid drawn as a tower, in the skyline and next to its name. The outline tells its phase. */
-.tower {
-  --tone: var(--color-text-muted);
-  fill: var(--tone);
-  stroke: var(--tone);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
-.tower.partial {
-  --tone: var(--color-mark-muted);
-}
-
-.tower.interested {
-  --tone: var(--color-accent);
-}
-
-.tower.selected {
-  --tone: var(--color-bronze);
-}
-
-.tower.interest,
-.tower.interest_closed,
-.tower.draft {
-  fill: var(--color-background);
-}
-
-.tower.draft {
-  stroke-dasharray: 3 3;
 }

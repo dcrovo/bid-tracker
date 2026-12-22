@@ -1,0 +1,294 @@
+:host {
+  display: block;
+}
+
+.sky {
+  position: relative;
+  height: 590px;
+  overflow: hidden;
+  border-top: 1px solid var(--color-line);
+}
+
+svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
+.band {
+  fill: none;
+  stroke: var(--color-line);
+}
+
+.disc {
+  fill: var(--color-bronze);
+}
+
+.date {
+  position: absolute;
+  top: 216px;
+  left: var(--space-xl);
+  color: var(--color-ink);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.date::first-letter {
+  text-transform: uppercase;
+}
+
+.date b {
+  display: block;
+  font-size: var(--text-day);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.band-name {
+  position: absolute;
+  top: 8px;
+  padding: 0 var(--space-xs);
+  background: var(--color-background);
+  color: var(--color-text-muted);
+  translate: -50%;
+  white-space: nowrap;
+}
+
+.bid {
+  --tone: var(--color-text);
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 48px;
+  padding: 0 var(--space-s) 0 0;
+  border: 0;
+  border-radius: 24px;
+  background: var(--color-background);
+  text-align: left;
+  transition:
+    left var(--time-touch) var(--ease-arrive),
+    background var(--time-touch);
+}
+
+.bid:hover {
+  outline: 1px solid var(--color-bronze);
+}
+
+.box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+
+.box i,
+li i {
+  border: 2px solid var(--tone);
+  border-radius: 50%;
+}
+
+.preparing {
+  --tone: var(--color-bronze);
+}
+
+.preparing:not(.draft) i {
+  background: var(--tone);
+}
+
+.draft i {
+  border-style: dashed;
+}
+
+.name {
+  max-width: 240px;
+  line-height: 1.3;
+}
+
+.name > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name b {
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.name .work {
+  display: none;
+}
+
+small {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.past {
+  --tone: var(--color-fails);
+  color: var(--color-fails);
+}
+
+.past small {
+  color: inherit;
+}
+
+.bid[aria-pressed='true'] {
+  --tone: var(--color-ink);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.bid[aria-pressed='true'] small {
+  color: inherit;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px var(--space-l);
+  min-height: 64px;
+  padding: 0 var(--space-xl);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-text-muted);
+  font-size: 16px;
+}
+
+label {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+input {
+  flex: 1 1 220px;
+  max-width: 330px;
+  height: 44px;
+  accent-color: var(--color-bronze);
+}
+
+.summary {
+  flex: 1 1 260px;
+}
+
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  --tone: var(--color-text);
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+li.preparing {
+  --tone: var(--color-bronze);
+}
+
+li i {
+  width: 12px;
+  height: 12px;
+}
+
+section {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.3fr;
+  gap: var(--space-m) var(--space-xl);
+  align-items: center;
+  padding: var(--space-l) var(--space-xl);
+}
+
+h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--text-subheading);
+  font-weight: 600;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+section .muted {
+  margin-top: 5px;
+  font-size: 16px;
+}
+
+.value {
+  font-size: var(--text-figure);
+  font-weight: 500;
+  letter-spacing: -0.027em;
+  line-height: 1.1;
+}
+
+.warning {
+  margin-top: var(--space-xs);
+  color: var(--color-review);
+}
+
+.step {
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-s);
+  margin-top: var(--space-s);
+}
+
+.actions a {
+  padding: 10px;
+  font-weight: 600;
+}
+
+/* On narrow screens the same bids read as a list, from the nearest to the furthest. */
+@media (max-width: 900px) {
+  .sky {
+    height: auto;
+    padding: var(--space-s) 0;
+    border: 0;
+  }
+
+  svg,
+  .date,
+  .band-name,
+  .controls {
+    display: none;
+  }
+
+  .bid {
+    position: static;
+    width: 100%;
+    height: auto;
+    min-height: 60px;
+    padding: 6px var(--space-m) 6px var(--space-xs);
+    border-radius: 0;
+  }
+
+  .name {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .name .work {
+    display: block;
+  }
+
+  section {
+    grid-template-columns: 1fr;
+    scroll-margin-bottom: 90px;
+  }
+}
