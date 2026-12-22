@@ -4,16 +4,13 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-from pydantic.alias_generators import to_camel
+from pydantic import Field, model_validator
 
 from bid_tracker.documents.catalog import FileKind
+from bid_tracker.documents.passages import Topic
 from bid_tracker.documents.reader import ReadDocument
 from bid_tracker.domain.models import CompanySettings, Decision, Outcome, Stage
-
-
-class Schema(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True)
+from bid_tracker.schema import Schema
 
 
 class SignInIn(Schema):
@@ -111,3 +108,9 @@ class DocumentOut(Schema):
     @classmethod
     def of(cls, document: ReadDocument) -> Self:
         return cls(name=document.name, size=document.size, page_count=len(document.pages), has_text=document.has_text)
+
+
+class PassageOut(Schema):
+    document: str
+    page: int
+    topics: tuple[Topic, ...]

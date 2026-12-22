@@ -17,6 +17,7 @@ from bid_tracker.api.schemas import (
     InvitationIn,
     MatchOut,
     OpportunityOut,
+    PassageOut,
     PublishedFileOut,
     SettingsSchema,
     SignInIn,
@@ -24,7 +25,9 @@ from bid_tracker.api.schemas import (
 )
 from bid_tracker.config import open_database
 from bid_tracker.documents.catalog import PublishedFile, organize
+from bid_tracker.documents.passages import find_passages
 from bid_tracker.documents.reader import ReadDocument, UnreadableFile, read
+from bid_tracker.domain.compliance import Assessment, CompanyProfile, Requirement, Source, assess, is_on_page
 from bid_tracker.domain.matching import rank
 from bid_tracker.secop.files import published_files
 from bid_tracker.secop.mapper import COLOMBIA
@@ -128,6 +131,34 @@ def create_app(
     def delete_bid_document(opportunity_id: str, name: str, workspace: OwnWorkspace) -> None:
         if not workspace.delete_document(name, opportunity_id):
             raise _unknown("document")
+
+    @app.get("/api/opportunities/{opportunity_id}/passages")
+    def passages(opportunity_id: str, workspace: OwnWorkspace) -> list[PassageOut]:
+        """The pages of the bid's documents that deserve reading, and why."""
+        return [PassageOut.model_validate(item) for item in find_passages(workspace.documents(opportunity_id))]
+
+    @app.put("/api/opportunities/{opportunity_id}/requirements", status_code=status.HTTP_204_NO_CONTENT)
+    def save_requirements(opportunity_id: str, body: list[Requirement], workspace: OwnWorkspace) -> None:
+        if not workspace.save_requirements(opportunity_id, body):
+            raise _unknown("opportunity")
+
+    @app.get("/api/opportunities/{opportunity_id}/assessment")
+    def assessment(opportunity_id: str, workspace: OwnWorkspace) -> Assessment:
+        pages = {document.name: document.pages for document in workspace.documents(opportunity_id)}
+
+        def is_quoted(source: Source) -> bool:
+            return is_on_page(source.quote, "".join(pages.get(source.document, ())[source.page - 1 : source.page]))
+
+        return assess(workspace.requirements(opportunity_id), workspace.profile(), is_quoted)
+
+    @app.get("/api/company/profile")
+    def read_profile(workspace: OwnWorkspace) -> CompanyProfile:
+        return workspace.profile()
+
+    @app.put("/api/company/profile")
+    def save_profile(body: CompanyProfile, workspace: OwnWorkspace) -> CompanyProfile:
+        workspace.save_profile(body)
+        return body
 
     @app.get("/api/company/documents")
     def company_documents(workspace: OwnWorkspace) -> list[DocumentOut]:

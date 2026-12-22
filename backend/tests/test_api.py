@@ -8,6 +8,7 @@ from bid_tracker.accounts import Accounts
 from bid_tracker.api.app import create_app
 from bid_tracker.secop.mapper import COLOMBIA
 from bid_tracker.store import Store
+from tests.example_company import COMPANY
 from tests.test_documents import published, word
 from tests.test_matching import OPPORTUNITY
 
@@ -105,3 +106,28 @@ def test_lists_files_and_keeps_the_text_of_bid_documents(engine, client):
 
     assert client.post(f"{url}/documents", files={"file": ("a.rar", b"x")}).status_code == 422
     assert client.post("/api/opportunities/x/documents", files={"file": ("a.docx", word(""))}).status_code == 404
+
+
+def test_assesses_a_bid_against_the_company_profile(client, engine):
+    url = f"/api/opportunities/{OPPORTUNITY.id}"
+    terms = word("PLIEGO FICTICIO. Índice de liquidez mayor o igual a 1,3. Capital de trabajo.")
+    client.post(f"{url}/documents", files={"file": ("pliego.docx", terms)})
+    assert client.get(f"{url}/passages").json() == [{"document": "pliego.docx", "page": 1, "topics": ["financial"]}]
+
+    source = {"document": "pliego.docx", "page": 1, "quote": "liquidez mayor o igual a 1,3"}
+    requirement = {"kind": "financial", "indicator": "liquidity", "limit": "1.3", "source": source}
+    invented = requirement | {"source": source | {"quote": "liquidez mayor o igual a 1,0"}}
+    beyond = requirement | {"source": source | {"page": 9}}
+    assert client.put(f"{url}/requirements", json=[requirement, invented, beyond]).status_code == 204
+
+    def outcomes(someone):
+        return [finding["outcome"] for finding in someone.get(f"{url}/assessment").json()["findings"]]
+
+    assert outcomes(client) == ["unknown"] * 3
+    profile = COMPANY.model_dump(mode="json", by_alias=True)
+    assert client.put("/api/company/profile", json=profile).json() == profile
+    assert outcomes(client) == ["met", "unknown", "unknown"]
+
+    other = join(engine, "Otra")
+    assert other.get("/api/company/profile").json() == {"statements": None, "contracts": []}
+    assert outcomes(other) == []

@@ -7,13 +7,15 @@ from datetime import UTC, datetime
 from pydantic import TypeAdapter
 from sqlalchemy import ColumnElement, Connection, Engine, and_, delete, func, insert, select, update
 
-from bid_tracker.database import as_utc, companies, decisions, documents, opportunities
+from bid_tracker.database import as_utc, companies, decisions, documents, opportunities, requirements
 from bid_tracker.default_settings import DEFAULT_SETTINGS
 from bid_tracker.documents.reader import ReadDocument
+from bid_tracker.domain.compliance import CompanyProfile, Requirement
 from bid_tracker.domain.models import CompanySettings, Decision, Opportunity
 
 _opportunity_json = TypeAdapter(Opportunity)
 _settings_json = TypeAdapter(CompanySettings)
+_requirements_json: TypeAdapter[list[Requirement]] = TypeAdapter(list[Requirement])
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,6 +106,40 @@ class Workspace:
 
     def save_settings(self, settings: CompanySettings) -> None:
         self._update_company(settings=_settings_json.dump_python(settings, mode="json"))
+
+    def profile(self) -> CompanyProfile:
+        with self._engine.connect() as connection:
+            data = connection.scalar(select(companies.c.profile).where(companies.c.id == self.company_id))
+        return CompanyProfile.model_validate(data or {})
+
+    def save_profile(self, profile: CompanyProfile) -> None:
+        self._update_company(profile=profile.model_dump(mode="json"))
+
+    def requirements(self, opportunity_id: str) -> list[Requirement]:
+        query = select(requirements.c.data).where(
+            requirements.c.company_id == self.company_id, requirements.c.opportunity_id == opportunity_id
+        )
+        with self._engine.connect() as connection:
+            return _requirements_json.validate_python(connection.scalar(query) or [])
+
+    def save_requirements(self, opportunity_id: str, items: list[Requirement]) -> bool:
+        """Replace what a bid demands. Return False when the opportunity is unknown."""
+        with self._engine.begin() as connection:
+            if not _is_known(connection, opportunity_id):
+                return False
+            connection.execute(
+                delete(requirements).where(
+                    requirements.c.company_id == self.company_id, requirements.c.opportunity_id == opportunity_id
+                )
+            )
+            connection.execute(
+                insert(requirements).values(
+                    company_id=self.company_id,
+                    opportunity_id=opportunity_id,
+                    data=_requirements_json.dump_python(items, mode="json"),
+                )
+            )
+            return True
 
     def decide(self, opportunity_id: str, decision: Decision | None) -> bool:
         """Record a decision, or clear it. Return False when the opportunity is unknown."""

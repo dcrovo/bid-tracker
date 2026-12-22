@@ -24,6 +24,7 @@ companies = Table(
     Column("id", Integer, primary_key=True),
     Column("name", String, nullable=False, unique=True),
     Column("settings", JSON),
+    Column("profile", JSON),
     Column("alerted_at", DateTime(timezone=True)),
 )
 users = Table(
@@ -50,6 +51,13 @@ decisions = Table(
     Column("company_id", ForeignKey("companies.id"), primary_key=True),
     Column("opportunity_id", ForeignKey("opportunities.id"), primary_key=True),
     Column("decision", String, nullable=False),
+)
+requirements = Table(
+    "requirements",
+    metadata,
+    Column("company_id", ForeignKey("companies.id"), primary_key=True),
+    Column("opportunity_id", ForeignKey("opportunities.id"), primary_key=True),
+    Column("data", JSON, nullable=False),
 )
 documents = Table(
     "documents",
