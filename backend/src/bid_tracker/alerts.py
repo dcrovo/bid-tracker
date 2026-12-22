@@ -1,4 +1,4 @@
-"""Tell the team about new bids. Other channels only need to implement Notifier."""
+"""Tell a company about new bids. Other channels only need to implement Notifier."""
 
 import smtplib
 from collections.abc import Sequence
@@ -19,7 +19,7 @@ LIMITED_ADVICE = "Solo pueden ofertar las empresas que manifestaron interés a t
 
 
 class Notifier(Protocol):
-    def send(self, matches: Sequence[Match]) -> None:
+    def send(self, company: str, recipients: Sequence[str], matches: Sequence[Match]) -> None:
         """Deliver one alert, or raise so it is retried on the next import."""
 
 
@@ -30,14 +30,13 @@ class EmailNotifier:
     user: str
     password: str = field(repr=False)
     sender: str
-    recipients: Sequence[str]
     app_url: str
 
-    def send(self, matches: Sequence[Match]) -> None:
+    def send(self, company: str, recipients: Sequence[str], matches: Sequence[Match]) -> None:
         message = EmailMessage()
-        message["Subject"] = subject(matches)
+        message["Subject"] = subject(company, matches)
         message["From"] = self.sender
-        message["To"] = ", ".join(self.recipients)
+        message["To"] = ", ".join(recipients)
         message.set_content(body(matches, self.app_url))
         with smtplib.SMTP(self.host, self.port, timeout=TIMEOUT_SECONDS) as server:
             server.starttls()
@@ -45,9 +44,9 @@ class EmailNotifier:
             server.send_message(message)
 
 
-def subject(matches: Sequence[Match]) -> str:
+def subject(company: str, matches: Sequence[Match]) -> str:
     noun = "licitación nueva" if len(matches) == 1 else "licitaciones nuevas"
-    return f"{len(matches)} {noun} para Camod"
+    return f"{len(matches)} {noun} para {company}"
 
 
 def body(matches: Sequence[Match], app_url: str) -> str:

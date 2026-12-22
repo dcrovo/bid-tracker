@@ -17,45 +17,53 @@ MATCH = match(OPPORTUNITY, SETTINGS)
 
 
 class FakeNotifier:
-    def __init__(self, error=None):
-        self.error = error
+    def __init__(self, failing_company=None):
+        self.failing_company = failing_company
         self.sent = []
 
-    def send(self, matches):
-        if self.error:
-            raise self.error
-        self.sent.append([item.opportunity.id for item in matches])
+    def send(self, company, recipients, matches):
+        if company == self.failing_company:
+            raise OSError
+        self.sent.append((company, recipients, [item.opportunity.id for item in matches]))
 
 
 @pytest.fixture
-def store_with_news(store):
-    new = replace(OPPORTUNITY, id="new")
-    unrelated = replace(OPPORTUNITY, id="unrelated", title="Pólizas", description="", contract_type="Seguros")
+def alert(store, accounts):
+    """Run the alerts and return what was sent."""
+
+    def run(failing_company=None):
+        notifier = FakeNotifier(failing_company)
+        send_alerts(store, accounts, notifier, LATER)
+        return notifier.sent
+
+    return run
+
+
+@pytest.fixture
+def news(store, accounts, alert):
+    """Two companies, one of which looks for something else, and a second import with a new bid."""
+    for name, keywords in (("Camod", SETTINGS.keywords), ("Otra", ("pólizas",))):
+        workspace = store.add_company(name)
+        workspace.save_settings(replace(SETTINGS, contract_types=(), keywords=keywords, excluded_keywords=()))
+        accounts.accept(accounts.invite(workspace.company_id, f"{name}@app.test", NOW), "a long password", NOW)
     store.save_import([OPPORTUNITY], NOW)
-    store.save_import([OPPORTUNITY, new, unrelated], LATER)
-    return store
+    assert alert() == []
+    insurance = replace(OPPORTUNITY, id="insurance", title="Pólizas", description="", contract_type="Seguros")
+    store.save_import([OPPORTUNITY, replace(OPPORTUNITY, id="new"), insurance], LATER)
 
 
-def test_alerts_once_and_only_about_new_bids_that_fit(store_with_news):
-    notifier = FakeNotifier()
-    send_alerts(store_with_news, notifier, LATER)
-    send_alerts(store_with_news, notifier, LATER)
-    assert notifier.sent == [["new"]]
+CAMOD_ALERT = ("Camod", ["camod@app.test"], ["new"])
+OTHER_ALERT = ("Otra", ["otra@app.test"], ["insurance"])
 
 
-def test_a_failed_alert_is_retried(store_with_news):
-    with pytest.raises(OSError):
-        send_alerts(store_with_news, FakeNotifier(OSError()), LATER)
-    notifier = FakeNotifier()
-    send_alerts(store_with_news, notifier, LATER)
-    assert notifier.sent == [["new"]]
+def test_each_company_hears_once_about_the_bids_that_fit_it(news, alert):
+    assert alert() == [CAMOD_ALERT, OTHER_ALERT]
+    assert alert() == []
 
 
-def test_the_first_import_sends_nothing(store):
-    store.save_import([OPPORTUNITY], NOW)
-    notifier = FakeNotifier()
-    send_alerts(store, notifier, NOW)
-    assert notifier.sent == []
+def test_a_failed_alert_is_retried_without_holding_back_other_companies(news, alert):
+    assert alert(failing_company="Camod") == [OTHER_ALERT]
+    assert alert() == [CAMOD_ALERT]
 
 
 def test_message_warns_about_the_interest_deadline():
@@ -68,7 +76,7 @@ def test_message_warns_about_the_interest_deadline():
 def test_long_alerts_are_shortened():
     matches = [MATCH] * (MAX_LISTED + 3)
     assert "Y 3 más" in body(matches, "")
-    assert subject(matches).startswith("23 licitaciones nuevas")
+    assert subject("Camod", matches).startswith("23 licitaciones nuevas")
 
 
 def test_email_is_encrypted_before_login(monkeypatch):
@@ -90,5 +98,7 @@ def test_email_is_encrypted_before_login(monkeypatch):
             calls.append(message["To"])
 
     monkeypatch.setattr(alerts.smtplib, "SMTP", FakeSmtp)
-    EmailNotifier("smtp.test", 587, "user", "secret", "bid@app.test", ["a@app.test", "b@app.test"], "").send([MATCH])
+    EmailNotifier("smtp.test", 587, "user", "secret", "bid@app.test", "").send(
+        "Camod", ["a@app.test", "b@app.test"], [MATCH]
+    )
     assert calls == ["starttls", "login", "a@app.test, b@app.test"]

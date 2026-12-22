@@ -1,24 +1,88 @@
 """HTTP API for the web client."""
 
-from datetime import datetime
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Annotated
+from urllib.error import URLError
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Response, UploadFile, status
+from sqlalchemy import Engine
 
-from bid_tracker.api.schemas import CriterionOut, DashboardOut, DecisionIn, MatchOut, OpportunityOut, SettingsSchema
-from bid_tracker.config import open_store
+from bid_tracker.accounts import SESSION_LIFETIME, Accounts, User
+from bid_tracker.api.schemas import (
+    CriterionOut,
+    DashboardOut,
+    DecisionIn,
+    DocumentOut,
+    InvitationIn,
+    MatchOut,
+    OpportunityOut,
+    PublishedFileOut,
+    SettingsSchema,
+    SignInIn,
+    UserOut,
+)
+from bid_tracker.config import open_database
+from bid_tracker.documents.catalog import PublishedFile, organize
+from bid_tracker.documents.reader import ReadDocument, UnreadableFile, read
 from bid_tracker.domain.matching import rank
+from bid_tracker.secop.files import published_files
 from bid_tracker.secop.mapper import COLOMBIA
-from bid_tracker.store import Store
+from bid_tracker.store import Store, Workspace
+
+MAX_UPLOAD_BYTES = 50_000_000
+SESSION_COOKIE = "session"
 
 
-def create_app(store: Store | None = None) -> FastAPI:
-    store = store or open_store()
+def create_app(
+    engine: Engine | None = None, list_files: Callable[[str], list[PublishedFile]] = published_files
+) -> FastAPI:
+    engine = engine or open_database()
+    store, accounts = Store(engine), Accounts(engine)
     app = FastAPI(title="IO Bid")
 
+    def signed_in(session: Annotated[str | None, Cookie()] = None) -> User:
+        user = accounts.user_of(session, datetime.now(UTC)) if session else None
+        if user is None:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Inicia sesión para continuar.")
+        return user
+
+    def own_workspace(user: Annotated[User, Depends(signed_in)]) -> Workspace:
+        return Workspace(engine, user.company_id, user.company_name)
+
+    OwnWorkspace = Annotated[Workspace, Depends(own_workspace)]
+
+    @app.post("/api/session", status_code=status.HTTP_204_NO_CONTENT)
+    def sign_in(body: SignInIn, response: Response) -> None:
+        session = accounts.sign_in(body.email, body.password, datetime.now(UTC))
+        if session is None:
+            raise HTTPException(
+                status.HTTP_401_UNAUTHORIZED,
+                "El correo o la contraseña no coinciden. Tras varios intentos hay que esperar 15 minutos.",
+            )
+        _remember(response, session)
+
+    @app.post("/api/invitation", status_code=status.HTTP_204_NO_CONTENT)
+    def accept_invitation(body: InvitationIn, response: Response) -> None:
+        session = accounts.accept(body.invitation, body.password, datetime.now(UTC))
+        if session is None:
+            raise HTTPException(status.HTTP_410_GONE, "Esta invitación venció o ya se usó. Pide una nueva.")
+        _remember(response, session)
+
+    @app.get("/api/session")
+    def current_user(user: Annotated[User, Depends(signed_in)]) -> UserOut:
+        return UserOut.model_validate(user)
+
+    @app.delete("/api/session", status_code=status.HTTP_204_NO_CONTENT)
+    def sign_out(response: Response, session: Annotated[str | None, Cookie()] = None) -> None:
+        if session:
+            accounts.sign_out(session)
+        response.delete_cookie(SESSION_COOKIE)
+
     @app.get("/api/dashboard")
-    def dashboard() -> DashboardOut:
-        stored = {item.opportunity.id: item for item in store.open_opportunities(datetime.now(COLOMBIA))}
-        matches = rank((item.opportunity for item in stored.values()), store.settings())
+    def dashboard(workspace: OwnWorkspace) -> DashboardOut:
+        stored = {item.opportunity.id: item for item in workspace.open_opportunities(datetime.now(COLOMBIA))}
+        matches = rank((item.opportunity for item in stored.values()), workspace.settings())
         return DashboardOut(
             refreshed_at=store.last_import_at(),
             open_count=len(stored),
@@ -36,17 +100,84 @@ def create_app(store: Store | None = None) -> FastAPI:
         )
 
     @app.put("/api/opportunities/{opportunity_id}/decision", status_code=status.HTTP_204_NO_CONTENT)
-    def decide(opportunity_id: str, body: DecisionIn) -> None:
-        if not store.decide(opportunity_id, body.decision):
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown opportunity")
+    def decide(opportunity_id: str, body: DecisionIn, workspace: OwnWorkspace) -> None:
+        if not workspace.decide(opportunity_id, body.decision):
+            raise _unknown("opportunity")
+
+    @app.get("/api/opportunities/{opportunity_id}/files", dependencies=[Depends(signed_in)])
+    def files(opportunity_id: str) -> list[PublishedFileOut]:
+        """What the entity published in SECOP. People download those files there."""
+        try:
+            found = organize(list_files(opportunity_id))
+        except (URLError, TimeoutError) as error:
+            raise HTTPException(status.HTTP_502_BAD_GATEWAY, "SECOP no respondió. Intenta de nuevo.") from error
+        return [PublishedFileOut.model_validate(file) for file in found]
+
+    @app.get("/api/opportunities/{opportunity_id}/documents")
+    def bid_documents(opportunity_id: str, workspace: OwnWorkspace) -> list[DocumentOut]:
+        return [DocumentOut.of(document) for document in workspace.documents(opportunity_id)]
+
+    @app.post("/api/opportunities/{opportunity_id}/documents")
+    def add_bid_document(opportunity_id: str, file: UploadFile, workspace: OwnWorkspace) -> list[DocumentOut]:
+        added = _read_upload(file)
+        if not workspace.save_documents(added, opportunity_id):
+            raise _unknown("opportunity")
+        return [DocumentOut.of(document) for document in added]
+
+    @app.delete("/api/opportunities/{opportunity_id}/documents/{name:path}", status_code=status.HTTP_204_NO_CONTENT)
+    def delete_bid_document(opportunity_id: str, name: str, workspace: OwnWorkspace) -> None:
+        if not workspace.delete_document(name, opportunity_id):
+            raise _unknown("document")
+
+    @app.get("/api/company/documents")
+    def company_documents(workspace: OwnWorkspace) -> list[DocumentOut]:
+        return [DocumentOut.of(document) for document in workspace.documents()]
+
+    @app.post("/api/company/documents")
+    def add_company_document(file: UploadFile, workspace: OwnWorkspace) -> list[DocumentOut]:
+        added = _read_upload(file)
+        workspace.save_documents(added)
+        return [DocumentOut.of(document) for document in added]
+
+    @app.delete("/api/company/documents/{name:path}", status_code=status.HTTP_204_NO_CONTENT)
+    def delete_company_document(name: str, workspace: OwnWorkspace) -> None:
+        if not workspace.delete_document(name):
+            raise _unknown("document")
 
     @app.get("/api/settings")
-    def read_settings() -> SettingsSchema:
-        return SettingsSchema.model_validate(store.settings())
+    def read_settings(workspace: OwnWorkspace) -> SettingsSchema:
+        return SettingsSchema.model_validate(workspace.settings())
 
     @app.put("/api/settings")
-    def save_settings(body: SettingsSchema) -> SettingsSchema:
-        store.save_settings(body.to_domain())
+    def save_settings(body: SettingsSchema, workspace: OwnWorkspace) -> SettingsSchema:
+        workspace.save_settings(body.to_domain())
         return body
 
     return app
+
+
+def _remember(response: Response, session: str) -> None:
+    """Out of reach for scripts, and never sent from other sites."""
+    response.set_cookie(
+        SESSION_COOKIE,
+        session,
+        max_age=int(SESSION_LIFETIME.total_seconds()),
+        httponly=True,
+        secure=True,
+        samesite="strict",
+    )
+
+
+def _read_upload(file: UploadFile) -> list[ReadDocument]:
+    """Read the text of a file. The file itself is not kept."""
+    content = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "El archivo supera los 50 MB.")
+    try:
+        return read(file.filename or "", content)
+    except UnreadableFile as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+
+
+def _unknown(thing: str) -> HTTPException:
+    return HTTPException(status.HTTP_404_NOT_FOUND, f"Unknown {thing}")

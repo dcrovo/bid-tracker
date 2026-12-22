@@ -1,17 +1,34 @@
 """JSON shapes exchanged with the web client."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Self
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
 
+from bid_tracker.documents.catalog import FileKind
+from bid_tracker.documents.reader import ReadDocument
 from bid_tracker.domain.models import CompanySettings, Decision, Outcome, Stage
 
 
 class Schema(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True)
+
+
+class SignInIn(Schema):
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=200)
+
+
+class InvitationIn(Schema):
+    invitation: str
+    password: str = Field(min_length=12, max_length=200)
+
+
+class UserOut(Schema):
+    email: str
+    company_name: str
 
 
 class OpportunityOut(Schema):
@@ -74,3 +91,23 @@ class SettingsSchema(Schema):
 
     def to_domain(self) -> CompanySettings:
         return CompanySettings(**self.model_dump())
+
+
+class PublishedFileOut(Schema):
+    id: str
+    name: str
+    size: int
+    uploaded_on: date
+    url: str
+    kind: FileKind
+
+
+class DocumentOut(Schema):
+    name: str
+    size: int
+    page_count: int
+    has_text: bool
+
+    @classmethod
+    def of(cls, document: ReadDocument) -> Self:
+        return cls(name=document.name, size=document.size, page_count=len(document.pages), has_text=document.has_text)

@@ -3,19 +3,21 @@
 import logging
 import os
 
-from sqlalchemy import create_engine
+from sqlalchemy import Engine, create_engine
 
 from bid_tracker.alerts import EmailNotifier, Notifier
-from bid_tracker.store import Store
+from bid_tracker.database import metadata
 
 logger = logging.getLogger(__name__)
 
 DEVELOPMENT_DATABASE = "sqlite:///io-bid.db"
 
 
-def open_store() -> Store:
+def open_database() -> Engine:
     """Connect to DATABASE_URL, for example postgresql+psycopg://user:password@host/name."""
-    return Store(create_engine(os.environ.get("DATABASE_URL", DEVELOPMENT_DATABASE), pool_pre_ping=True))
+    engine = create_engine(os.environ.get("DATABASE_URL", DEVELOPMENT_DATABASE), pool_pre_ping=True)
+    metadata.create_all(engine)
+    return engine
 
 
 def open_notifier() -> Notifier | None:
@@ -30,6 +32,5 @@ def open_notifier() -> Notifier | None:
         user=os.environ["SMTP_USER"],
         password=os.environ["SMTP_PASSWORD"],
         sender=os.environ["ALERT_SENDER"],
-        recipients=[address.strip() for address in os.environ["ALERT_RECIPIENTS"].split(",")],
         app_url=os.environ["APP_URL"],
     )
