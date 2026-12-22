@@ -5,7 +5,21 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from pydantic import TypeAdapter
-from sqlalchemy import JSON, Column, DateTime, Engine, Integer, MetaData, String, Table, delete, func, insert, select
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Column,
+    DateTime,
+    Engine,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    delete,
+    func,
+    insert,
+    select,
+)
 from sqlalchemy import update as sql_update
 
 from bid_tracker.default_settings import DEFAULT_SETTINGS
@@ -21,6 +35,7 @@ opportunities = Table(
     Column("deadline", DateTime(timezone=True), nullable=False, index=True),
     Column("first_seen_at", DateTime(timezone=True), nullable=False),
     Column("last_seen_at", DateTime(timezone=True), nullable=False, index=True),
+    Column("is_alert_pending", Boolean, nullable=False),
     Column("data", JSON, nullable=False),
 )
 company_settings = Table(
@@ -52,8 +67,11 @@ class Store:
         self._engine = engine
         metadata.create_all(engine)
 
-    def save_import(self, found: Iterable[Opportunity], now: datetime) -> list[Opportunity]:
-        """Save one full import and return the opportunities never seen before."""
+    def save_import(self, found: Iterable[Opportunity], now: datetime) -> None:
+        """Save one full import. Opportunities never seen before wait for an alert.
+
+        The first import is the starting point, so it leaves no alerts pending.
+        """
         found = list(found)
         now = now.astimezone(UTC)
         with self._engine.begin() as connection:
@@ -67,13 +85,26 @@ class Store:
                 }
                 for item in found
             ]
-            new_rows = [row | {"first_seen_at": now} for row in rows if row["id"] not in known]
+            new_rows = [
+                row | {"first_seen_at": now, "is_alert_pending": bool(known)} for row in rows if row["id"] not in known
+            ]
             if new_rows:
                 connection.execute(insert(opportunities), new_rows)
             for row in rows:
                 if row["id"] in known:
                     connection.execute(sql_update(opportunities).where(opportunities.c.id == row["id"]).values(row))
-        return [item for item in found if item.id not in known]
+
+    def pending_alerts(self, now: datetime) -> list[Opportunity]:
+        """Return open opportunities the team has not been told about."""
+        query = select(opportunities.c.data).where(
+            opportunities.c.is_alert_pending, opportunities.c.deadline > now.astimezone(UTC)
+        )
+        with self._engine.connect() as connection:
+            return [_opportunity_json.validate_python(data) for data in connection.scalars(query)]
+
+    def clear_pending_alerts(self) -> None:
+        with self._engine.begin() as connection:
+            connection.execute(sql_update(opportunities).values(is_alert_pending=False))
 
     def last_import_at(self) -> datetime | None:
         with self._engine.connect() as connection:

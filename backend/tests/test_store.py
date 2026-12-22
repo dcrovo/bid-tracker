@@ -28,7 +28,7 @@ def test_reports_new_bids_only_after_the_first_import(store):
     store.save_import([OPPORTUNITY], NOW)
     assert not store.open_opportunities(NOW)[0].is_new
 
-    assert store.save_import([OPPORTUNITY, other], LATER) == [other]
+    store.save_import([OPPORTUNITY, other], LATER)
     assert ids(item for item in store.open_opportunities(LATER) if item.is_new) == {"other"}
 
 
@@ -50,8 +50,8 @@ def test_a_decision_survives_the_next_import_and_can_be_cleared(store):
     assert store.open_opportunities(LATER)[0].decision is None
 
 
-def test_import_returns_new_matches_and_rejects_an_empty_answer(store):
-    assert [match.opportunity.id for match in import_bids(store, NOW, lambda url: [row()])] == ["CO1.BDOS.1"]
-    assert import_bids(store, LATER, lambda url: [row()]) == []
+def test_an_empty_answer_keeps_the_previous_import(store):
+    import_bids(store, NOW, lambda url: [row()])
     with pytest.raises(RuntimeError):
         import_bids(store, LATER, lambda url: [])
+    assert ids(store.open_opportunities(LATER)) == {"CO1.BDOS.1"}
