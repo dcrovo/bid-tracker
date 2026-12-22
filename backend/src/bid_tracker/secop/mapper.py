@@ -43,7 +43,7 @@ def _to_opportunity(row: Row) -> Opportunity:
         contract_type=row["tipo_de_contrato"],
         category_code=row["codigo_principal_de_categoria"].removeprefix("V1."),
         estimated_value=_positive_amount(row["precio_base"]),
-        stage=_stage(row.get("fase", "")),
+        stage=_stage(row),
         status=row["estado_del_procedimiento"],
         published_at=_publication_time(row),
         deadline=datetime.fromisoformat(row["fecha_de_recepcion_de"]).replace(tzinfo=COLOMBIA),
@@ -80,12 +80,13 @@ def _positive_amount(value: str) -> Decimal | None:
     return amount if amount > 0 else None
 
 
-def _stage(phase: str) -> Stage:
-    normalized = normalize(phase)
+def _stage(row: Row) -> Stage:
+    normalized = normalize(row.get("fase", ""))
     if "observaciones" in normalized:
         return Stage.DRAFT
     if "manifestacion de interes" in normalized:
-        return Stage.INTEREST
+        is_registering = normalize(row["estado_del_procedimiento"]) == "publicado"
+        return Stage.INTEREST if is_registering else Stage.INTEREST_CLOSED
     if "oferta" in normalized:
         return Stage.OFFERS
     return Stage.UNKNOWN

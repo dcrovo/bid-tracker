@@ -5,12 +5,15 @@ from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 
+from bid_tracker.domain.text import normalize
+
 
 class Stage(StrEnum):
-    """What the published deadline is for."""
+    """Where the process is. Only drafts have a deadline that is not for offers."""
 
     DRAFT = "draft"  # comments on the draft terms; offers are not accepted yet
     INTEREST = "interest"  # companies must register interest to be allowed to bid
+    INTEREST_CLOSED = "interest_closed"  # registration ended; only registered companies may bid
     OFFERS = "offers"  # offers are being received
     UNKNOWN = "unknown"
 
@@ -36,6 +39,12 @@ class Opportunity:
     deadline: datetime
     url: str
 
+    @property
+    def is_limited_to_registered(self) -> bool:
+        """In "menor cuantía" only companies that registered interest may bid."""
+        is_minor_value = normalize(self.modality).startswith("seleccion abreviada de menor cuantia")
+        return self.stage is Stage.INTEREST_CLOSED or (self.stage is Stage.OFFERS and is_minor_value)
+
 
 @dataclass(frozen=True, slots=True)
 class CompanySettings:
@@ -54,6 +63,13 @@ class CompanySettings:
             raise ValueError("Company settings need at least one contract type or keyword.")
         if self.min_value is not None and self.max_value is not None and self.min_value > self.max_value:
             raise ValueError("The minimum value cannot exceed the maximum value.")
+
+
+class Decision(StrEnum):
+    """What the team decided about an opportunity."""
+
+    INTERESTED = "interested"
+    DISCARDED = "discarded"
 
 
 class Outcome(StrEnum):

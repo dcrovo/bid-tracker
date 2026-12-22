@@ -1,11 +1,13 @@
 """JSON shapes exchanged with the web client."""
 
 from datetime import datetime
+from decimal import Decimal
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 from pydantic.alias_generators import to_camel
 
-from bid_tracker.domain.models import Outcome, Stage
+from bid_tracker.domain.models import CompanySettings, Decision, Outcome, Stage
 
 
 class Schema(BaseModel):
@@ -24,6 +26,7 @@ class OpportunityOut(Schema):
     contract_type: str
     estimated_value: float | None
     stage: Stage
+    is_limited_to_registered: bool
     published_at: datetime | None
     deadline: datetime
     url: str
@@ -41,9 +44,33 @@ class MatchOut(Schema):
     score: int
     criteria: list[CriterionOut]
     matched_keywords: list[str]
+    decision: Decision | None
+    is_new: bool
 
 
 class DashboardOut(Schema):
-    refreshed_at: datetime
+    refreshed_at: datetime | None
     open_count: int
     matches: list[MatchOut]
+
+
+class DecisionIn(Schema):
+    decision: Decision | None
+
+
+class SettingsSchema(Schema):
+    contract_types: tuple[str, ...]
+    keywords: tuple[str, ...]
+    excluded_keywords: tuple[str, ...]
+    departments: tuple[str, ...]
+    modalities: tuple[str, ...]
+    min_value: Decimal | None
+    max_value: Decimal | None
+
+    @model_validator(mode="after")
+    def check_rules(self) -> Self:
+        self.to_domain()
+        return self
+
+    def to_domain(self) -> CompanySettings:
+        return CompanySettings(**self.model_dump())

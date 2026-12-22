@@ -55,6 +55,21 @@ class MapperTest(unittest.TestCase):
         cancelled = row(estado_del_procedimiento="Cancelado", fecha_de_ultima_publicaci="2026-12-11T08:00:00.000")
         self.assertEqual(to_opportunities([row(), cancelled], NOW), [])
 
+    def test_interest_registration_closes_when_evaluation_starts(self):
+        interest = {"fase": "Manifestación de interés (Menor Cuantía)"}
+        for status, stage in (("Publicado", Stage.INTEREST), ("Evaluación", Stage.INTEREST_CLOSED)):
+            [opportunity] = to_opportunities([row(**interest, estado_del_procedimiento=status)], NOW)
+            self.assertIs(opportunity.stage, stage)
+
+    def test_minor_value_offers_are_limited_to_registered_companies(self):
+        for modality, is_limited in (
+            ("Selección Abreviada de Menor Cuantía", True),
+            ("Seleccion Abreviada Menor Cuantia Sin Manifestacion Interes", False),
+            ("Licitación pública", False),
+        ):
+            [opportunity] = to_opportunities([row(modalidad_de_contratacion=modality)], NOW)
+            self.assertIs(opportunity.is_limited_to_registered, is_limited)
+
     def test_drops_deadlines_that_passed_earlier_today(self):
         self.assertEqual(to_opportunities([row(fecha_de_recepcion_de="2026-12-22T08:00:00.000")], NOW), [])
 
