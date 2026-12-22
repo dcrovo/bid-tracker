@@ -120,6 +120,6 @@
     <button type="button" (click)="data.reload()">Intentar de nuevo</button>
   </p>
 } @else {
-  <p class="message">Consultando licitaciones…</p>
+  <p class="message loading"><img src="loader.svg" alt="" />Consultando licitaciones…</p>
 }
 <app-settings-dialog #settings (saved)="data.reload()" />

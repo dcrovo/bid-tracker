@@ -1,0 +1,17 @@
+/* IO Bid: Grafito palette, Montserrat. Matte colours: no gradients, glows or gloss. */
+:root {
+  --color-background: #16181a;
+  --color-surface: #1e2123;
+  --color-surface-raised: #282c2f;
+  --color-line: #3a3f42;
+  --color-text: #dad6ce;
+  --color-text-muted: #a5a39d;
+  --color-mark-muted: #6f777b;
+  --color-bronze: #b08d68;
+  --color-on-bronze: #16181a;
+  --color-accent: #8199a8;
+  --color-complies: #8daa94;
+  --color-review: #c4a766;
+  --color-fails: #c27e6c;
+  --font-family: 'Montserrat Variable', sans-serif;
+}

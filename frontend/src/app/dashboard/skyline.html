@@ -32,6 +32,7 @@
           [attr.points]="building.points"
           [class]="building.match.opportunity.stage"
           [class.full-fit]="building.isFullFit"
+          [class.interested]="building.match.decision === 'interested'"
           [class.dimmed]="isDimmed(building.match)"
           [class.focused]="building.match === focus()?.match"
           [style.animation-delay.ms]="(index / count()) * 500"
@@ -80,6 +81,7 @@
     <li><i class="outline"></i>{{ stageLabels.interest }}</li>
     <li><i class="dashed"></i>{{ stageLabels.draft }}</li>
     <li><i class="solid partial"></i>Gris: encaje parcial</li>
+    <li><i class="solid interested"></i>Me interesan</li>
     <li class="reading">
       Más alto, mayor cuantía. De izquierda a derecha, en orden de cierre. Recórrelas con las
       flechas ← →.

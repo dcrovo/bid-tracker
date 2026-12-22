@@ -3,7 +3,7 @@
   position: relative;
   max-width: 44rem;
   padding: 1.25rem 0 0 1.25rem;
-  border: solid var(--charcoal);
+  border: solid var(--color-line);
   border-width: 1px 0 0 1px;
 }
 
@@ -14,7 +14,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--bronze);
+  background: var(--color-bronze);
   content: '';
 }
 
@@ -27,7 +27,7 @@ h1 {
 
 .lead p,
 small {
-  color: var(--text-muted);
+  color: var(--color-text-muted);
 }
 
 .lead p {
@@ -35,7 +35,7 @@ small {
 }
 
 .lead b {
-  color: var(--urgent);
+  color: var(--color-fails);
   font-weight: 600;
 }
 
@@ -44,7 +44,7 @@ small {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--bronze);
+  color: var(--color-bronze);
   text-decoration: underline;
   text-underline-offset: 0.25rem;
 }
@@ -65,9 +65,9 @@ select {
   min-width: 0;
   max-width: 100%;
   padding: 0.6rem 0.8rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-line);
   border-radius: 4px;
-  background: var(--surface);
+  background: var(--color-surface);
 }
 
 .filters select {
@@ -78,7 +78,7 @@ select {
   display: flex;
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-line);
   border-radius: 4px;
 }
 
@@ -87,12 +87,12 @@ select {
   padding: 0.6rem 0.9rem;
   border: 0;
   background: none;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
 }
 
 .scope [aria-pressed='true'] {
-  background: var(--bronze);
-  color: var(--background);
+  background: var(--color-bronze);
+  color: var(--color-on-bronze);
   font-weight: 600;
 }
 
@@ -113,7 +113,7 @@ h2 {
 .message button {
   border: 0;
   background: none;
-  color: var(--bronze);
+  color: var(--color-bronze);
 }
 
 .results {
@@ -136,34 +136,34 @@ ol button {
   width: 100%;
   padding: 0.9rem 0.75rem;
   border: 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-line);
   background: none;
   text-align: left;
   transition: background 120ms;
 }
 
 ol button:hover {
-  background: var(--surface);
+  background: var(--color-surface);
 }
 
 ol button.selected {
-  background: var(--surface-raised);
+  background: var(--color-surface-raised);
 }
 
 ol button.more {
   display: block;
-  color: var(--bronze);
+  color: var(--color-bronze);
   text-align: center;
 }
 
 .score {
-  color: var(--text-muted);
+  color: var(--color-text-muted);
   font-size: 1.1rem;
   font-weight: 600;
 }
 
 .score.full {
-  color: var(--bronze);
+  color: var(--color-bronze);
 }
 
 .score,
@@ -191,7 +191,7 @@ small {
 }
 
 .time.urgent {
-  color: var(--urgent);
+  color: var(--color-fails);
   font-weight: 600;
 }
 
@@ -208,7 +208,18 @@ app-bid-detail {
 
 .message {
   padding: 2rem 0;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
+}
+
+.loading {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 20vh 0;
+}
+
+.loading img {
+  width: 6rem;
 }
 
 @media (max-width: 64rem) {

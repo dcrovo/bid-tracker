@@ -1,5 +1,4 @@
 import { Component } from '@angular/core';
-import { BRAND } from './brand';
 import { Dashboard } from './dashboard/dashboard';
 
 @Component({
@@ -7,12 +6,8 @@ import { Dashboard } from './dashboard/dashboard';
   imports: [Dashboard],
   template: `
     <header>
-      @if (brand.logo; as logo) {
-        <img [src]="logo" [alt]="brand.name" />
-      } @else {
-        <strong>{{ brand.name }}</strong>
-      }
-      <span>{{ brand.company }}</span>
+      <img src="logo.svg" alt="IO Bid" />
+      <span>Camod</span>
     </header>
     <main><app-dashboard /></main>
   `,
@@ -22,18 +17,13 @@ import { Dashboard } from './dashboard/dashboard';
       align-items: center;
       justify-content: space-between;
       padding: 1rem clamp(1rem, 4vw, 3rem);
-      border-bottom: 1px solid var(--line);
+      border-bottom: 1px solid var(--color-line);
     }
     img {
-      height: 2rem;
-    }
-    strong {
-      color: var(--bronze);
-      font-size: 1.15rem;
-      font-weight: 700;
+      height: 2.75rem;
     }
     span {
-      color: var(--text-muted);
+      color: var(--color-text-muted);
     }
     main {
       max-width: 90rem;
@@ -42,6 +32,4 @@ import { Dashboard } from './dashboard/dashboard';
     }
   `,
 })
-export class App {
-  protected readonly brand = BRAND;
-}
+export class App {}

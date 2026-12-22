@@ -26,7 +26,7 @@ export class Skyline {
   readonly selectedDay = model<string | null>(null);
 
   protected readonly height = HEIGHT;
-  protected readonly tones = ['bronze', 'gray', 'light'];
+  protected readonly tones = ['bronze', 'gray', 'accent', 'light'];
   protected readonly stageLabels = STAGE_LABELS;
   protected readonly readable = readable;
   protected readonly hovered = signal<number | null>(null);

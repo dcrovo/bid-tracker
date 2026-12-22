@@ -30,7 +30,7 @@ svg {
 .level {
   position: absolute;
   width: 100%;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
 }
 
 .level span {
@@ -39,25 +39,29 @@ svg {
   padding-right: 0.6rem;
   transform: translateY(-50%);
   white-space: nowrap;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
   font-size: 0.75rem;
 }
 
 .bronze {
-  fill: var(--bronze);
+  fill: var(--color-bronze);
 }
 
 .gray {
-  fill: var(--muted-mark);
+  fill: var(--color-mark-muted);
+}
+
+.accent {
+  fill: var(--color-accent);
 }
 
 .light {
-  fill: var(--text);
+  fill: var(--color-text);
 }
 
 polygon {
   fill: url(#floors-gray);
-  stroke: var(--muted-mark);
+  stroke: var(--color-mark-muted);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
   transform-origin: 0 100%;
@@ -67,13 +71,18 @@ polygon {
 
 polygon.full-fit {
   fill: url(#floors-bronze);
-  stroke: var(--bronze);
+  stroke: var(--color-bronze);
+}
+
+polygon.interested {
+  fill: url(#floors-accent);
+  stroke: var(--color-accent);
 }
 
 polygon.interest,
 polygon.interest_closed,
 polygon.draft {
-  fill: var(--background);
+  fill: var(--color-background);
 }
 
 polygon.draft {
@@ -85,7 +94,7 @@ polygon.dimmed {
 }
 
 polygon.focused {
-  stroke: var(--text);
+  stroke: var(--color-text);
 }
 
 polygon.focused:not(.interest, .interest_closed, .draft) {
@@ -109,7 +118,7 @@ polygon.focused:not(.interest, .interest_closed, .draft) {
   position: absolute;
   bottom: auto;
   top: 0;
-  border-left: 1px solid var(--text);
+  border-left: 1px solid var(--color-text);
   pointer-events: none;
 }
 
@@ -118,7 +127,7 @@ polygon.focused:not(.interest, .interest_closed, .draft) {
   bottom: 100%;
   width: min(24rem, 50%);
   padding: 0 0 0.25rem 0.9rem;
-  border-left: 1px solid var(--text);
+  border-left: 1px solid var(--color-text);
   font-size: 0.85rem;
   pointer-events: none;
 }
@@ -130,14 +139,14 @@ polygon.focused:not(.interest, .interest_closed, .draft) {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--bronze);
+  background: var(--color-bronze);
   content: '';
 }
 
 .callout.leftward {
   padding: 0 0.9rem 0.25rem 0;
   border-width: 0 1px 0 0;
-  border-right: 1px solid var(--text);
+  border-right: 1px solid var(--color-text);
   text-align: right;
 }
 
@@ -155,12 +164,12 @@ polygon.focused:not(.interest, .interest_closed, .draft) {
 }
 
 .callout span {
-  color: var(--text-muted);
+  color: var(--color-text-muted);
 }
 
 .street {
   display: flex;
-  border-top: 2px solid var(--bronze-deep);
+  border-top: 2px solid var(--color-bronze);
 }
 
 .street button {
@@ -169,9 +178,9 @@ polygon.focused:not(.interest, .interest_closed, .draft) {
   height: 1.9rem;
   padding: 0 0 0 0.3rem;
   border: 0;
-  border-left: 1px solid var(--charcoal);
+  border-left: 1px solid var(--color-line);
   background: none;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
   font-size: 0.75rem;
   text-align: left;
   white-space: nowrap;
@@ -187,8 +196,8 @@ polygon.focused:not(.interest, .interest_closed, .draft) {
 
 .street button:hover,
 .street .selected {
-  background: var(--surface-raised);
-  color: var(--bronze);
+  background: var(--color-surface-raised);
+  color: var(--color-bronze);
 }
 
 ul {
@@ -198,7 +207,7 @@ ul {
   margin: 0.9rem 0 0;
   padding: 0;
   list-style: none;
-  color: var(--text-muted);
+  color: var(--color-text-muted);
   font-size: 0.8rem;
 }
 
@@ -207,12 +216,12 @@ li i {
   width: 0.6rem;
   height: 0.8rem;
   margin-right: 0.45rem;
-  border: 1px solid var(--bronze);
+  border: 1px solid var(--color-bronze);
   vertical-align: -0.1rem;
 }
 
 li .solid {
-  background: var(--bronze);
+  background: var(--color-bronze);
 }
 
 li .dashed {
@@ -220,8 +229,13 @@ li .dashed {
 }
 
 li .partial {
-  border-color: var(--muted-mark);
-  background: var(--muted-mark);
+  border-color: var(--color-mark-muted);
+  background: var(--color-mark-muted);
+}
+
+li .interested {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
 }
 
 .reading {

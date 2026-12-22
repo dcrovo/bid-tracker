@@ -1,17 +1,6 @@
 :root {
   color-scheme: dark;
-  --bronze: #b7946d;
-  --bronze-deep: #a18361;
-  --charcoal: #504c4b;
-  --background: #131211;
-  --surface: #1b1918;
-  --surface-raised: #252221;
-  --line: #3a3634;
-  --text: #f3efea;
-  --text-muted: #aaa39d;
-  --muted-mark: #77716d;
-  --urgent: #f0896b;
-  font-family: 'Montserrat Variable', sans-serif;
+  font-family: var(--font-family);
   font-size: 15px;
   line-height: 1.5;
 }
@@ -22,8 +11,8 @@
 
 body {
   margin: 0;
-  background: var(--background);
-  color: var(--text);
+  background: var(--color-background);
+  color: var(--color-text);
 }
 
 h1,
@@ -47,7 +36,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--bronze);
+  outline: 2px solid var(--color-bronze);
   outline-offset: 2px;
 }
 

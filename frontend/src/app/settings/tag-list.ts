@@ -32,19 +32,19 @@ let nextId = 0;
     button {
       margin: 0.15rem 0.35rem 0.15rem 0;
       padding: 0.1rem 0.6rem;
-      border: 1px solid var(--bronze-deep);
+      border: 1px solid var(--color-bronze);
       border-radius: 4px;
       background: none;
-      color: var(--bronze);
+      color: var(--color-bronze);
     }
     button:hover {
-      background: var(--surface-raised);
+      background: var(--color-surface-raised);
     }
     input {
       width: 9rem;
       padding: 0.1rem 0.3rem;
       border: 0;
-      border-bottom: 1px dashed var(--muted-mark);
+      border-bottom: 1px dashed var(--color-mark-muted);
       background: none;
     }
   `,

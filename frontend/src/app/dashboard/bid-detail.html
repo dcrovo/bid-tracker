@@ -58,7 +58,7 @@
 <h3>Encaje con tus preferencias: {{ match().score }} de 100</h3>
 <ul>
   @for (criterion of match().criteria; track criterion.name) {
-    <li [class.met]="criterion.outcome === 'met'">
+    <li [class]="criterion.outcome">
       <span>{{ criterionLabels[criterion.name] }}</span>
       <span>{{ outcomeLabels[criterion.outcome] }}</span>
       <span>{{ criterion.points }}/{{ criterion.maxPoints }}</span>
