@@ -12,6 +12,7 @@ from bid_tracker.store import Store
 from tests.example_company import COMPANY
 from tests.test_documents import published, word
 from tests.test_matching import OPPORTUNITY
+from tests.test_rup import rup
 
 NOW = datetime.now(COLOMBIA)
 PASSWORD = "una clave larga"
@@ -184,3 +185,12 @@ def test_market_shows_the_bids_behind_a_total(client):
 
 def test_market_says_when_there_are_no_plans_yet(client):
     assert client.get("/api/market/planned").json() == {"coverage": None, "purchases": []}
+
+
+def test_reads_a_rup_without_saving_it(client):
+    not_a_rup = {"file": ("rup.docx", word("Otro documento"))}
+    response = client.post("/api/company/rup", files=not_a_rup)
+    assert (response.status_code, response.json()["detail"]) == (422, texts.RUP_UNREADABLE)
+    certificate = {"file": ("rup.docx", word("\n".join(rup())))}
+    assert len(client.post("/api/company/rup", files=certificate).json()["contracts"]) == 2
+    assert client.get("/api/company/profile").json()["contracts"] == []

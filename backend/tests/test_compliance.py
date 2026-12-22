@@ -55,6 +55,15 @@ def test_the_exact_limit_is_enough(indicator, exact, too_strict):
     assert financial(indicator, too_strict) is NOT_MET
 
 
+def test_only_the_share_of_a_consortium_counts():
+    company = CompanyProfile(contracts=[contract("Vía", 1000).model_copy(update={"share": Decimal(40)})])
+    requirement = ExperienceRequirement(
+        budget_smmlv=400, tiers=[ExperienceTier(max_contracts=1, budget_percentage=100)]
+    )
+    assert judge(requirement, company).outcome is MET
+    assert judge(requirement.model_copy(update={"budget_smmlv": Decimal(401)}), company).outcome is NOT_MET
+
+
 def test_a_value_just_under_the_limit_is_not_rounded_up():
     company = CompanyProfile(statements=STATEMENTS.model_copy(update={"current_assets": Decimal(1_296_000_000)}))
     finding = judge(FinancialRequirement(indicator="liquidity", limit="1.3"), company)

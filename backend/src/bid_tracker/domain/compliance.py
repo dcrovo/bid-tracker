@@ -51,7 +51,14 @@ class PastContract(Schema):
     name: str
     client: str
     value_smmlv: Amount
+    # Percentage the company had in the consortium that carried it out.
+    share: Annotated[Decimal, Field(gt=0, le=100)] = Decimal(100)
     unspsc_codes: tuple[Annotated[str, Field(pattern=r"^\d{6}(\d{2})?$")], ...]
+
+    @property
+    def counted_smmlv(self) -> Decimal:
+        """The standard documents count only the company's part of what a consortium did."""
+        return self.value_smmlv * self.share / 100
 
 
 class CompanyProfile(Schema):
@@ -300,7 +307,7 @@ def _judge_experience(requirement: ExperienceRequirement, bidders: Sequence[Bidd
         return Outcome.NOT_MET, texts.EXPERIENCE_UNEVEN.format(
             main=_ratio(requirement.main_member_percentage), others=_ratio(requirement.other_member_percentage)
         )
-    largest = sorted((contract.value_smmlv for contracts in usable for contract in contracts), reverse=True)[:most]
+    largest = sorted((contract.counted_smmlv for contracts in usable for contract in contracts), reverse=True)[:most]
     return Outcome.NOT_MET, texts.EXPERIENCE_SHORT.format(total=grouped(sum(largest)))
 
 
@@ -313,7 +320,7 @@ def _usable_contracts(requirement: ExperienceRequirement, profile: CompanyProfil
             for contract in profile.contracts
             if not classes or classes & {code[:CLASS_DIGITS] for code in contract.unspsc_codes}
         ),
-        key=lambda contract: contract.value_smmlv,
+        key=lambda contract: contract.counted_smmlv,
         reverse=True,
     )
 
@@ -334,7 +341,7 @@ def _is_shared_as_required(
 
 
 def _value(contracts: Sequence[PastContract]) -> Decimal:
-    return sum((contract.value_smmlv for contract in contracts), Decimal(0))
+    return sum((contract.counted_smmlv for contract in contracts), Decimal(0))
 
 
 def _outcome(is_met: bool) -> Outcome:

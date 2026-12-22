@@ -9,7 +9,8 @@ from pypdf import PdfWriter
 
 from bid_tracker.documents import reader
 from bid_tracker.documents.catalog import FileKind, PublishedFile, organize
-from bid_tracker.documents.reader import UnreadableFile, read
+from bid_tracker.documents.passages import Passage, Topic, find_passages
+from bid_tracker.documents.reader import ReadDocument, UnreadableFile, read
 from bid_tracker.secop.files import published_files
 
 
@@ -104,3 +105,10 @@ def test_rejects_archives_that_unpack_too_large(monkeypatch):
     monkeypatch.setattr(reader, "MAX_UNPACKED_BYTES", 100)
     with pytest.raises(UnreadableFile):
         read("a.zip", zipped(a_dot_docx=b"0" * 1000))
+
+
+def test_skips_the_table_of_contents():
+    contents = "\n".join(f"3.{n} EXPERIENCIA EXIGIDA ........ {n}" for n in range(8))
+    assert find_passages([ReadDocument("pliego.pdf", 1, (contents, "Experiencia exigida. Experiencia general."))]) == [
+        Passage("pliego.pdf", 2, (Topic.EXPERIENCE,))
+    ]

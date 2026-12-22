@@ -9,3 +9,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+
+# Real tender files and company papers used to test on this computer. Never commit them.
+/test_data/

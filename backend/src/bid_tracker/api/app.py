@@ -1,6 +1,7 @@
 """HTTP API for the web client."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import Annotated
 from urllib.error import URLError
@@ -35,6 +36,7 @@ from bid_tracker.config import open_database
 from bid_tracker.documents.catalog import PublishedFile, organize
 from bid_tracker.documents.passages import find_passages
 from bid_tracker.documents.reader import ReadDocument, UnreadableFile, read
+from bid_tracker.documents.rup import profile_from_rup
 from bid_tracker.domain.compliance import (
     Assessment,
     CompanyProfile,
@@ -200,6 +202,13 @@ def create_app(
         workspace.save_profile(body)
         return body
 
+    @app.post("/api/company/rup", dependencies=[Depends(signed_in)])
+    def read_rup(file: UploadFile) -> CompanyProfile:
+        """The profile a RUP certifies, for people to check. It is saved only when they send it back."""
+        [document, *_] = _read_upload(file)
+        with _explaining_unreadable_files():
+            return profile_from_rup(document.pages)
+
     @app.get("/api/company/partners")
     def partners(workspace: OwnWorkspace) -> dict[str, CompanyProfile]:
         return workspace.partners()
@@ -297,8 +306,14 @@ def _read_upload(file: UploadFile) -> list[ReadDocument]:
     content = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, texts.FILE_TOO_LARGE)
-    try:
+    with _explaining_unreadable_files():
         return read(file.filename or "", content)
+
+
+@contextmanager
+def _explaining_unreadable_files() -> Iterator[None]:
+    try:
+        yield
     except UnreadableFile as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
 

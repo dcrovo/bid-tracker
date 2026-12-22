@@ -18,6 +18,9 @@ FILE_UNSUPPORTED = "Por ahora leemos PDF, Word (.docx), Excel (.xlsx, .xlsm) y Z
 ZIP_TOO_LARGE = "El archivo comprimido es demasiado grande."
 ZIP_UNUSABLE = "El ZIP no tiene archivos que podamos leer, o tiene demasiados."
 
+RUP_UNREADABLE = "No pudimos leer las cifras de este RUP. Revisa que sea el certificado completo en PDF."
+RUP_CONTRACT = "contrato {number} del RUP, con {client}"
+
 # Alert emails
 ALERT_SUBJECT_ONE = "{count} licitación nueva para {company}"
 ALERT_SUBJECT_MANY = "{count} licitaciones nuevas para {company}"

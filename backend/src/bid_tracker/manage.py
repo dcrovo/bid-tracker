@@ -23,7 +23,7 @@ def main() -> None:
     workspace = existing.get(arguments.company) or store.add_company(arguments.company)
     secret = Accounts(engine).invite(workspace.company_id, arguments.email, datetime.now(UTC))
     # After the #, so the secret never reaches server logs.
-    print(f"{os.environ.get('APP_URL', 'http://localhost:4200')}/#invitacion={secret}")
+    print(f"{os.environ.get('APP_URL', 'http://localhost:4200')}/entrar#invitacion={secret}")
 
 
 if __name__ == "__main__":
