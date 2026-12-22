@@ -45,7 +45,7 @@ class OpportunityOut(Schema):
     modality: str
     contract_type: str
     estimated_value: float | None
-    has_doubtful_value: bool
+    value_warning: str | None = None  # why the value looks like a typing error
     stage: Stage
     is_limited_to_registered: bool
     published_at: datetime | None

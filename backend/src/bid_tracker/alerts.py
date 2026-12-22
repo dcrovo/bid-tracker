@@ -7,6 +7,7 @@ from email.message import EmailMessage
 from typing import Protocol
 
 from bid_tracker.domain.models import Match, Stage
+from bid_tracker.domain.money import pesos
 from bid_tracker.secop.mapper import COLOMBIA
 
 MAX_LISTED = 20
@@ -60,7 +61,7 @@ def body(matches: Sequence[Match], app_url: str) -> str:
 
 def _describe(match: Match) -> str:
     bid = match.opportunity
-    value = f"$ {bid.estimated_value:,.0f}".replace(",", ".") if bid.estimated_value else "Cuantía sin publicar"
+    value = pesos(bid.estimated_value) if bid.estimated_value else "Cuantía sin publicar"
     lines = [
         " ".join(bid.description.split()),
         f"{bid.entity}, {bid.department}",

@@ -15,6 +15,7 @@ from typing import Annotated, Literal, Self
 from pydantic import Field, model_validator
 
 from bid_tracker.domain.models import Outcome
+from bid_tracker.domain.money import grouped
 from bid_tracker.domain.text import normalize
 from bid_tracker.schema import Schema
 
@@ -289,7 +290,7 @@ def _judge_experience(requirement: ExperienceRequirement, bidders: Sequence[Bidd
         if _is_shared_as_required(requirement, bidders, proven, needed):
             names = "; ".join(contract.name for contracts in chosen for contract in contracts)
             return Outcome.MET, (
-                f"Suman {_number(sum(proven))} SMMLV y piden {_number(needed)}: {names}. "
+                f"Suman {grouped(sum(proven))} SMMLV y piden {grouped(needed)}: {names}. "
                 "Confirma que su objeto sea el que exige el pliego."
             )
         enough_but_uneven = True
@@ -300,7 +301,7 @@ def _judge_experience(requirement: ExperienceRequirement, bidders: Sequence[Bidd
             f"{_ratio(requirement.other_member_percentage)} %."
         )
     largest = sorted((contract.value_smmlv for contracts in usable for contract in contracts), reverse=True)[:most]
-    return Outcome.NOT_MET, f"Los contratos que sirven suman {_number(sum(largest))} SMMLV y no alcanzan lo que piden."
+    return Outcome.NOT_MET, f"Los contratos que sirven suman {grouped(sum(largest))} SMMLV y no alcanzan lo que piden."
 
 
 def _usable_contracts(requirement: ExperienceRequirement, profile: CompanyProfile) -> list[PastContract]:
@@ -345,9 +346,5 @@ def _ratio(value: Decimal) -> str:
     return f"{value:.3f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
-def _number(value: Decimal | int) -> str:
-    return f"{value:,.0f}".replace(",", ".")
-
-
 def _pesos(value: Decimal) -> str:
-    return f"$ {_number(value)}"
+    return f"$ {grouped(value)}"

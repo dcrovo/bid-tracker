@@ -7,10 +7,6 @@ from enum import StrEnum
 
 from bid_tracker.domain.text import normalize
 
-# The law caps these modalities at about 1,750 and 175 million pesos in 2026. A few
-# exceptions go over, so only values more than ten times larger look like typing errors.
-DOUBTFUL_VALUES = {"menor cuantia": 20_000_000_000, "minima cuantia": 2_000_000_000}
-
 
 class Stage(StrEnum):
     """Where the process is. Only drafts have a deadline that is not for offers."""
@@ -50,12 +46,6 @@ class Opportunity:
         """In "menor cuantía" only companies that registered interest may bid."""
         is_minor_value = normalize(self.modality).startswith("seleccion abreviada de menor cuantia")
         return self.stage is Stage.INTEREST_CLOSED or (self.stage is Stage.OFFERS and is_minor_value)
-
-    @property
-    def has_doubtful_value(self) -> bool:
-        """Entities type values by hand, sometimes with extra zeros."""
-        modality, value = normalize(self.modality), self.estimated_value or 0
-        return any(name in modality and value > limit for name, limit in DOUBTFUL_VALUES.items())
 
 
 @dataclass(frozen=True, slots=True)

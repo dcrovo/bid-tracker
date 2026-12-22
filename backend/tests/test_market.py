@@ -104,6 +104,20 @@ def test_only_bids_that_can_be_entered_count_as_open(market, store):
     assert market.bids(NOW, entity_code="none") == []
 
 
+def test_a_large_value_needs_evidence_to_be_doubted(market):
+    def warnings(value, **changes):
+        minor = {"modality": "Selección Abreviada de Menor Cuantía"} | changes
+        return market.value_warnings([replace(OPPORTUNITY, estimated_value=Decimal(value), **minor)])
+
+    # The entity has awarded 5,000 million pesos.
+    [reason] = warnings(2_470 * BILLION).values()
+    assert "2,47 billones de pesos. Es 494 veces" in reason
+    assert "desde 2025 (5.000 millones de pesos)" in reason
+    assert warnings(2_470 * BILLION, modality="Licitación pública") == {}
+    assert warnings(2_470 * BILLION, entity_code="unknown") == {}
+    assert warnings(15 * BILLION) == {}
+
+
 def test_groups_and_filters(market):
     assert [group.key for group in market.groups(Dimension.DEPARTMENT, NOW)] == ["Caldas", "Antioquia", "Huila"]
     assert by_key(market.groups(Dimension.YEAR, NOW))["2025"].awarded_value == 100

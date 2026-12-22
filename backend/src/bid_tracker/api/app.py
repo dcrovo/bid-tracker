@@ -1,6 +1,6 @@
 """HTTP API for the web client."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from typing import Annotated
 from urllib.error import URLError
@@ -39,6 +39,7 @@ from bid_tracker.domain.compliance import (
     is_on_page,
 )
 from bid_tracker.domain.matching import rank
+from bid_tracker.domain.models import Opportunity
 from bid_tracker.market import Dimension, Market
 from bid_tracker.secop.files import published_files
 from bid_tracker.secop.mapper import COLOMBIA
@@ -102,12 +103,13 @@ def create_app(
     def dashboard(workspace: OwnWorkspace) -> DashboardOut:
         stored = {item.opportunity.id: item for item in workspace.open_opportunities(datetime.now(COLOMBIA))}
         matches = rank((item.opportunity for item in stored.values()), workspace.settings())
+        warnings = market.value_warnings(match.opportunity for match in matches)
         return DashboardOut(
             refreshed_at=store.last_import_at(),
             open_count=len(stored),
             matches=[
                 MatchOut(
-                    opportunity=OpportunityOut.model_validate(match.opportunity),
+                    opportunity=_opportunity_out(match.opportunity, warnings),
                     score=match.score,
                     criteria=[CriterionOut.model_validate(criterion) for criterion in match.criteria],
                     matched_keywords=list(match.matched_keywords),
@@ -223,7 +225,8 @@ def create_app(
     ) -> list[OpportunityOut]:
         """The bids behind the open totals of a group."""
         bids = market.bids(datetime.now(COLOMBIA), contract_type or (), department, entity)
-        return [OpportunityOut.model_validate(bid) for bid in bids]
+        warnings = market.value_warnings(bids)
+        return [_opportunity_out(bid, warnings) for bid in bids]
 
     @app.get("/api/market/{dimension}", dependencies=[Depends(signed_in)])
     def market_groups(
@@ -246,6 +249,10 @@ def create_app(
         return body
 
     return app
+
+
+def _opportunity_out(bid: Opportunity, warnings: Mapping[str, str]) -> OpportunityOut:
+    return OpportunityOut.model_validate(bid).model_copy(update={"value_warning": warnings.get(bid.id)})
 
 
 def _remember(response: Response, session: str) -> None:

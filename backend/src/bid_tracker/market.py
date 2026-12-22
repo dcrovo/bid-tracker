@@ -9,6 +9,7 @@ from sqlalchemy import Engine, delete, func, insert, select
 
 from bid_tracker.database import market_entities, market_totals
 from bid_tracker.domain.models import Opportunity, Stage
+from bid_tracker.domain.money import grouped, pesos
 from bid_tracker.domain.text import normalize
 from bid_tracker.secop.contracts import Entity, Total, TotalKey
 from bid_tracker.store import Store
@@ -29,6 +30,10 @@ KEY_COLUMNS = {
 }
 
 
+# The law caps these modalities at about 1,750 and 175 million pesos in 2026. A few
+# exceptions go over, so only values more than ten times larger call for a check.
+UNUSUAL_VALUES = {"menor cuantia": 20_000_000_000, "minima cuantia": 2_000_000_000}
+
 # Entities ask for quotes this way; no contract comes out of it.
 INFORMATION_REQUEST = "solicitud de informacion"
 
@@ -42,11 +47,11 @@ class BidTotal:
     without_value: int = 0
     doubtful: int = 0
 
-    def add(self, bid: Opportunity) -> None:
+    def add(self, bid: Opportunity, is_doubtful: bool) -> None:
         self.bids += 1
         if bid.estimated_value is None:
             self.without_value += 1
-        elif bid.has_doubtful_value:
+        elif is_doubtful:
             self.doubtful += 1
         else:
             self.value += round(bid.estimated_value)
@@ -66,13 +71,13 @@ class MarketGroup:
     drafts: BidTotal = field(default_factory=BidTotal)
     others: BidTotal = field(default_factory=BidTotal)  # unpublished, closed to new companies, or unclear
 
-    def add(self, bid: Opportunity) -> None:
+    def add(self, bid: Opportunity, is_doubtful: bool) -> None:
         if bid.stage in {Stage.OFFERS, Stage.INTEREST}:
-            self.open.add(bid)
+            self.open.add(bid, is_doubtful)
         elif bid.stage is Stage.DRAFT:
-            self.drafts.add(bid)
+            self.drafts.add(bid, is_doubtful)
         else:
-            self.others.add(bid)
+            self.others.add(bid, is_doubtful)
 
 
 class Market:
@@ -126,6 +131,33 @@ class Market:
         )
         return sorted(found, key=lambda bid: bid.estimated_value or 0, reverse=True)
 
+    def value_warnings(self, bids: Iterable[Opportunity]) -> dict[str, str]:
+        """Say why the value of a bid looks like a typing error, by bid.
+
+        A large value is not enough: it must be far over what its modality allows
+        and over everything the entity has awarded in the years we know.
+        """
+        unusual = [bid for bid in bids if _is_unusual(bid)]
+        if not unusual:
+            return {}
+        query = (
+            select(market_totals.c.entity_code, func.sum(market_totals.c.value))
+            .where(market_totals.c.entity_code.in_({bid.entity_code for bid in unusual}))
+            .group_by(market_totals.c.entity_code)
+        )
+        with self._engine.connect() as connection:
+            awarded: dict[str, int] = {code: total for code, total in connection.execute(query)}
+            since = connection.scalar(select(func.min(market_totals.c.year)))
+        return {
+            bid.id: (
+                f"La entidad publicó {pesos(bid.estimated_value)}. Es {grouped(bid.estimated_value / total)} veces "
+                f"todo lo que ha adjudicado en procesos competitivos desde {since} ({pesos(total)}) y más de diez "
+                "veces el tope usual de esta modalidad. Confirma el valor en los documentos."
+            )
+            for bid in unusual
+            if bid.estimated_value and (total := awarded.get(bid.entity_code, 0)) and bid.estimated_value > total
+        }
+
     def groups(
         self,
         dimension: Dimension,
@@ -137,8 +169,10 @@ class Market:
         """Return every group with money, the largest award total first. Open bids have no year to group by."""
         groups = self._awarded(dimension, contract_types, department, year)
         if dimension is not Dimension.YEAR:
-            for bid in self.bids(now, contract_types, department):
-                _group_of(groups, dimension, bid).add(bid)
+            bids = self.bids(now, contract_types, department)
+            warnings = self.value_warnings(bids)
+            for bid in bids:
+                _group_of(groups, dimension, bid).add(bid, bid.id in warnings)
         return sorted(groups.values(), key=lambda group: (-group.awarded_value, -group.open.value, group.name))
 
     def _awarded(
@@ -176,6 +210,11 @@ class Market:
                 )
                 for key, name, place, value, contracts, doubtful in connection.execute(query)
             }
+
+
+def _is_unusual(bid: Opportunity) -> bool:
+    modality, value = normalize(bid.modality), bid.estimated_value or 0
+    return any(name in modality and value > limit for name, limit in UNUSUAL_VALUES.items())
 
 
 def _group_of(groups: dict[str, MarketGroup], dimension: Dimension, bid: Opportunity) -> MarketGroup:
