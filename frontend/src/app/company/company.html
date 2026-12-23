@@ -1,0 +1,40 @@
+@if (session.user(); as user) {
+  <header>
+    <h1>{{ user.companyName }}</h1>
+    <nav [attr.aria-label]="texts.empresas">
+      @if (companies().length > 1) {
+        @for (other of companies(); track other.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="other.id === user.companyId"
+            (click)="other.id !== user.companyId && session.switchCompany(other.id)"
+          >
+            {{ other.name }}
+          </button>
+        }
+      }
+      @if (user.isAdmin) {
+        <a class="button quiet" routerLink="/empresa/nueva">{{ texts.nueva }}</a>
+      }
+    </nav>
+  </header>
+  @if (company.problem(); as problem) {
+    <p class="problem" role="alert">{{ problem }}</p>
+  }
+  <div class="panels">
+    <app-papers />
+    <app-facts class="light" />
+  </div>
+  <div class="cards">
+    <app-people />
+    <app-alerts />
+    <app-works />
+    <app-partners />
+    <app-reader-settings />
+  </div>
+  <app-search-settings class="settings" />
+  <footer>
+    {{ user.email }}
+    <button type="button" class="link" (click)="signOut()">{{ texts.cerrarSesion }}</button>
+  </footer>
+}

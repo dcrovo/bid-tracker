@@ -1,0 +1,100 @@
+:host {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: calc(100vh - 110px);
+  font-size: var(--text-body);
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  min-width: 0;
+  padding: 40px var(--space-xl);
+}
+
+.read > a {
+  align-self: flex-start;
+  color: var(--color-text);
+  text-underline-offset: 5px;
+}
+
+.read p {
+  max-width: 440px;
+  margin-top: 10px;
+  color: var(--color-text-muted);
+  font-size: var(--text-lead);
+}
+
+app-file-drop {
+  --drop-height: 340px;
+
+  width: 340px;
+  max-width: 100%;
+  margin: auto;
+  border-radius: 50%;
+  transition: background var(--time-switch);
+}
+
+app-file-drop::ng-deep label {
+  border-radius: 50%;
+}
+
+app-file-drop.done {
+  background: var(--color-complies);
+  color: var(--color-ink);
+}
+
+app-file-drop.done::ng-deep .muted {
+  color: var(--color-ink);
+}
+
+h2 {
+  font-size: var(--text-heading);
+  font-weight: 600;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-m);
+}
+
+form label,
+dl {
+  width: 100%;
+}
+
+dl {
+  margin: 0;
+}
+
+dl div {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: var(--space-m);
+  align-items: center;
+  min-height: 58px;
+  border-top: 1px solid var(--color-line);
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.bids {
+  font-size: var(--text-lead);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  :host {
+    grid-template-columns: 1fr;
+  }
+
+  dl div {
+    grid-template-columns: 145px minmax(0, 1fr);
+  }
+}

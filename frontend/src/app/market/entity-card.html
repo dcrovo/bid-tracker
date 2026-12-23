@@ -1,0 +1,81 @@
+<h2>{{ entityName(entity().name) }}</h2>
+<p class="summary">{{ summary() }}</p>
+@for (work of works(); track work.id) {
+  <div class="work">
+    <b>{{ work.name }}</b>
+    <p>{{ work.value }}. {{ work.when }}</p>
+    @if (work.warning) {
+      <p class="unknown">{{ work.warning }}</p>
+    }
+    @if (work.url) {
+      <a [href]="work.url" target="_blank" rel="noopener">{{ words.verSecop }}</a>
+    }
+  </div>
+}
+<button
+  type="button"
+  class="button"
+  [class.quiet]="known().isFollowed"
+  [attr.aria-pressed]="known().isFollowed"
+  (click)="save({ isFollowed: !known().isFollowed })"
+>
+  {{ known().isFollowed ? words.dejarSeguir : words.seguir }}
+</button>
+<h3>{{ words.enQueVamos }}</h3>
+<div class="contacts">
+  @for (contact of contacts; track contact.value) {
+    <button
+      type="button"
+      [attr.aria-pressed]="known().contact === contact.value"
+      (click)="save({ contact: contact.value })"
+    >
+      {{ contact.name }}
+    </button>
+  }
+</div>
+<div class="fields">
+  <label
+    >{{ words.contacto }}
+    <input
+      #person
+      maxlength="200"
+      [placeholder]="words.nombre"
+      [value]="known().person"
+      (change)="save({ person: person.value.trim() })"
+    />
+  </label>
+  <label
+    >{{ words.telefono }}
+    <input
+      #phone
+      type="tel"
+      maxlength="50"
+      [placeholder]="words.numero"
+      [value]="known().phone"
+      (change)="save({ phone: phone.value.trim() })"
+    />
+  </label>
+</div>
+<form (submit)="$event.preventDefault(); addNote(note)">
+  <label
+    >{{ words.nota }}
+    <input #note required maxlength="2000" [placeholder]="words.notaAyuda" />
+  </label>
+  <button type="submit" class="button">{{ words.guardar }}</button>
+</form>
+<p class="problem" role="alert">{{ problem() }}</p>
+@for (note of notes(); track $index) {
+  <div class="note">
+    <p>
+      <b>{{ note.day }}</b> {{ note.text }}
+    </p>
+    <button
+      type="button"
+      class="link"
+      [attr.aria-label]="words.quitarNota"
+      (click)="removeNote($index)"
+    >
+      {{ remove }}
+    </button>
+  </div>
+}

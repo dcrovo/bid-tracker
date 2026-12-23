@@ -1,0 +1,145 @@
+@if (isFinished()) {
+  <section class="finished">
+    <img src="loader.svg" alt="" width="110" height="110" />
+    <h1>{{ words.todas }}</h1>
+    <p class="muted">{{ summary() }}</p>
+    <div class="actions">
+      <a class="button" routerLink="/hoy">{{ texts.nav.volver }}</a>
+      @if (last(); as last) {
+        <button type="button" class="button quiet" (click)="undo(last.id)">
+          {{ words.deshacer }}
+        </button>
+      }
+    </div>
+  </section>
+} @else {
+  @let current = bid().opportunity;
+  <nav class="tabs" [attr.aria-label]="words.otras">
+    @for (tab of tabs(); track tab.id) {
+      <a
+        [routerLink]="['/licitacion', tab.id, 'decidir']"
+        [class.current]="tab.isCurrent"
+        [class.decided]="tab.isDecided"
+        [attr.aria-current]="tab.isCurrent"
+        ><i></i>{{ tab.name }}</a
+      >
+    }
+  </nav>
+  <div class="panels">
+    <section class="light">
+      <div>
+        <p class="entity">{{ entityName(current.entity) }}, {{ current.department }}</p>
+        <h1>{{ workOf(current) }}</h1>
+      </div>
+      <div>
+        <p class="value" [class.missing]="!current.estimatedValue">
+          {{ pesos(current.estimatedValue) }}
+        </p>
+        @if (current.valueWarning; as warning) {
+          <p class="warning unknown">{{ warning }}</p>
+        }
+        <dl>
+          @for (fact of facts(); track fact.name) {
+            <div>
+              <dt>{{ fact.name }}</dt>
+              <dd>{{ fact.value }}</dd>
+            </div>
+          }
+        </dl>
+        @if (current.url; as url) {
+          <p class="secop">
+            <a [href]="url" target="_blank" rel="noopener">{{ words.ver }}</a>
+          </p>
+        }
+      </div>
+    </section>
+    <section class="view">
+      <div class="verdict">
+        <h2 [class]="verdict().tone">{{ verdict().title }}</h2>
+        <p>
+          @if (hasNoProfile()) {
+            {{ words.txtSinDatos }} <a routerLink="/empresa">{{ words.subirRup }}</a>
+          } @else {
+            {{ verdict().text }}
+          }
+        </p>
+      </div>
+      <div>
+        @for (bar of bars(); track bar.name) {
+          <div class="check">
+            <b>{{ bar.name }}</b>
+            <div class="bar">
+              <span class="have" [class]="bar.tone">{{ bar.have }}</span>
+              <i [class]="bar.tone" [style.width.%]="bar.width"></i>
+              @if (bar.tick !== null) {
+                <i class="tick" [style.left.%]="bar.tick"></i>
+              }
+              <span
+                class="need"
+                [style.left.%]="bar.tick"
+                [style.translate]="'-' + (bar.tick ?? 0) + '%'"
+                >{{ bar.need }}</span
+              >
+            </div>
+          </div>
+        }
+      </div>
+      <div class="competition">
+        @if (competition(); as usual) {
+          <div class="dots" aria-hidden="true">
+            @for (dot of dots; track dot) {
+              <i [class.on]="dot < usual.filled"></i>
+            }
+          </div>
+          <p>
+            <b>{{ usual.title }}</b>&ngsp;<span class="muted">{{ usual.text }}</span>
+          </p>
+        } @else {
+          <p class="muted">{{ words.sinCompetencia }}</p>
+        }
+      </div>
+    </section>
+  </div>
+  <div class="actions bar-bottom">
+    @if (isAsking()) {
+      <b>{{ words.porQueNo }}</b>
+      @for (reason of reasons; track reason) {
+        <button type="button" class="button quiet" (click)="reject(reason)">{{ reason }}</button>
+      }
+      <button type="button" class="link" (click)="isAsking.set(false)">{{ words.volver }}</button>
+    } @else {
+      @if (isInProgress()) {
+        <a class="button" [routerLink]="['/licitacion', current.id, 'requisitos']">{{
+          words.irPreparar
+        }}</a>
+        <span class="muted">{{ words.enCurso }}</span>
+        <button type="button" class="link" (click)="undo(current.id)">{{ words.deshacer }}</button>
+      } @else if (isClosed()) {
+        <span class="muted">{{ words.cerrada }}</span>
+      } @else {
+        <button type="button" class="button main" [disabled]="store.isSaving()" (click)="go(false)">
+          {{ words.vamos }}
+        </button>
+        <button type="button" class="button quiet" [disabled]="store.isSaving()" (click)="go(true)">
+          {{ words.vamosSocio }}
+        </button>
+        <button
+          type="button"
+          class="button quiet"
+          [disabled]="store.isSaving()"
+          (click)="isAsking.set(true)"
+        >
+          {{ words.noVamos }}
+        </button>
+      }
+      @if (last(); as last) {
+        <span class="last" aria-live="polite"
+          >{{ last.text }}
+          <button type="button" class="link" (click)="undo(last.id)">
+            {{ words.deshacer }}
+          </button></span
+        >
+      }
+    }
+  </div>
+}

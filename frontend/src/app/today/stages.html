@@ -1,0 +1,68 @@
+<p class="message" aria-live="polite">{{ message() }}</p>
+<div class="board" [class.narrow]="isNarrow()" [style.height.px]="board().height">
+  @for (column of board().columns; track column.index) {
+    <div
+      class="column"
+      [class]="column.stage ?? 'undecided'"
+      [style.left.%]="column.left"
+      [style.top.px]="column.top"
+      [style.height]="isNarrow() ? column.height + 'px' : '100%'"
+    >
+      <h2>
+        {{ column.name }} <b>{{ column.cards.length }}</b>
+      </h2>
+      <p>{{ column.help }}</p>
+    </div>
+  }
+  @for (card of board().cards; track card.id) {
+    <article
+      [class.light]="card.isOpen"
+      [style.left.%]="card.left"
+      [style.top.px]="card.top"
+      [style.height.px]="card.height"
+    >
+      <button
+        type="button"
+        class="head"
+        [attr.aria-expanded]="card.isOpen"
+        (click)="toggle(card.id)"
+      >
+        <span>{{ card.days }}</span>
+        <b>{{ card.task?.title ?? card.name }}</b>
+        <span class="place">{{ card.name }}</span>
+      </button>
+      @if (card.isOpen) {
+        <div class="details">
+          <p class="work">{{ card.work }}</p>
+          <p>{{ card.task?.why }}</p>
+          <p>
+            {{ card.value }}
+            @if (card.action) {
+              <a [routerLink]="['/licitacion', card.id, card.task?.screen ?? 'decidir']">{{
+                texts.orbita.abrir
+              }}</a>
+            }
+          </p>
+          <div class="actions">
+            @if (card.action) {
+              <button type="button" class="button" (click)="advance(card.bid, card.column)">
+                {{ card.action }}
+              </button>
+            } @else {
+              <a
+                class="button"
+                [routerLink]="['/licitacion', card.id, card.task?.screen ?? 'documentos']"
+                >{{ texts.orbita.abrir }}</a
+              >
+            }
+            @if (card.canGoBack) {
+              <button type="button" class="button quiet" (click)="goBack(card.bid, card.column)">
+                {{ texts.etapas.devolver }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </article>
+  }
+</div>

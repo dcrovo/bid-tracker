@@ -1,0 +1,99 @@
+<header>
+  <div>
+    <h1>{{ words.titulo }}</h1>
+    <p class="muted">{{ words.texto }}</p>
+  </div>
+  <button
+    type="button"
+    class="button"
+    [class.quiet]="!onlyFollowed()"
+    [attr.aria-pressed]="onlyFollowed()"
+    (click)="onlyFollowed.set(!onlyFollowed())"
+  >
+    {{ onlyFollowed() ? words.verTodas : words.soloSigo }}
+  </button>
+</header>
+<app-time-rail
+  role="group"
+  [attr.aria-label]="words.linea"
+  [(moment)]="moment"
+  [year]="year"
+  [planYear]="planYear()"
+/>
+@if (entities.error()) {
+  <p class="notice">
+    {{ texts.sinConexion }}
+    <button type="button" class="link" (click)="entities.reload(); regions.reload()">
+      {{ texts.reintentar }}
+    </button>
+  </p>
+}
+<div class="panels">
+  <section [attr.aria-label]="words.mapa">
+    <label
+      >{{ words.region }}
+      <select #choice (change)="region.set(choice.value)">
+        <option value="" [selected]="!region()">{{ words.todoPais }}</option>
+        @for (name of departments; track name) {
+          <option [value]="name" [selected]="name === region()">{{ name }}</option>
+        }
+      </select>
+    </label>
+    <app-region-map [amounts]="amounts()" [selected]="region()" (chosen)="region.set($event)" />
+    <p class="muted">{{ richest() }}</p>
+  </section>
+  <section class="entities" [attr.aria-label]="words.listaEntidades">
+    <h2>{{ heading() }}</h2>
+    @if (total().count) {
+      <p class="total">{{ totalText() }}</p>
+      <p class="muted">{{ note() }}</p>
+    }
+    @for (row of rows(); track row.group.key) {
+      <button
+        type="button"
+        class="row"
+        [class.light]="row.group.key === openKey()"
+        [attr.aria-pressed]="row.group.key === openKey()"
+        #button
+        (click)="choose(row.group.key, button)"
+      >
+        <span class="name"
+          ><b>{{ row.name }}</b
+          ><b>{{ row.value }}</b></span
+        >
+        <i [style.width.%]="row.width"></i>
+        <span>{{ row.works }}<br />{{ row.bidders }}</span>
+      </button>
+      @if (fold.isNarrow() && row.group.key === openKey()) {
+        <ng-container [ngTemplateOutlet]="card" />
+      }
+    } @empty {
+      @if (entities.hasValue()) {
+        <p class="none">{{ onlyFollowed() ? words.noSigues : words.sinObras }}</p>
+      }
+    }
+  </section>
+  @if (!fold.isNarrow()) {
+    @if (chosen()) {
+      <ng-container [ngTemplateOutlet]="card" />
+    } @else {
+      <div class="light"></div>
+    }
+  }
+</div>
+<p class="footnotes muted">{{ footnotes() }}</p>
+
+<ng-template #card>
+  @if (chosen(); as entity) {
+    <app-entity-card
+      class="light"
+      role="region"
+      [attr.aria-label]="words.ficha"
+      [entity]="entity"
+      [moment]="moment()"
+      [contractType]="contractType"
+      [followUp]="chosenFollowUp()"
+      (changed)="reload()"
+    />
+  }
+</ng-template>

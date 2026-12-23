@@ -1,0 +1,39 @@
+<section class="read">
+  <a routerLink="/empresa">{{ back }}</a>
+  <div>
+    <h1>{{ words.titulo }}</h1>
+    <p>{{ words.texto }}</p>
+  </div>
+  <app-file-drop
+    accept=".pdf"
+    [class.done]="profile()"
+    [text]="profile() ? words.leido : words.soltar"
+    [hint]="profile() ? words.leidoAyuda2 : words.soltarAyuda"
+    [busyText]="words.leyendo"
+    [isBusy]="isBusy()"
+    (chosen)="read($event)"
+  />
+</section>
+<section class="light" aria-live="polite">
+  <h2>{{ profile() ? words.revisarTitulo : words.datosTitulo }}</h2>
+  <p class="muted">{{ profile() ? words.revisarTexto : words.datosTexto }}</p>
+  <form (submit)="create($event)">
+    <label
+      >{{ words.nombre }}
+      <input #field name="name" maxlength="100" [value]="name()" (input)="name.set(field.value)" />
+    </label>
+    <dl>
+      @for (row of rows(); track row.name) {
+        <div>
+          <dt>{{ row.name }}</dt>
+          <dd [class.muted]="!row.value">{{ row.value || words.pendiente }}</dd>
+        </div>
+      }
+    </dl>
+    <p class="bids">{{ profile() ? openBids() : words.sinRup }}</p>
+    <button type="submit" class="button" [disabled]="isBusy()">
+      {{ profile() ? words.confirmar : words.crearSinRup }}
+    </button>
+    <p class="problem" role="alert">{{ problem() }}</p>
+  </form>
+</section>

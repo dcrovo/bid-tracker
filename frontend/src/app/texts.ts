@@ -1,18 +1,12 @@
-import extra from '../textos-extra.json';
 import screens from '../textos.json';
 
-/**
- * Every text of the screens. To change the wording, edit src/textos.json, which
- * comes from the design, or src/textos-extra.json, for what the design leaves out.
- */
-export const texts = {
-  ...screens,
-  comun: extra.comun,
-  nav: { ...screens.nav, ...extra.nav },
-  entrar: { ...screens.entrar, ...extra.entrar },
-  hoy: { ...screens.hoy, ...extra.hoy },
-  orbita: { ...screens.orbita, ...extra.orbita },
-};
+/** Every text of the screens. To change the wording, edit src/textos.json. */
+export const texts = screens;
+
+export interface Plural {
+  one: string;
+  other: string;
+}
 
 type Values = Record<string, string | number>;
 
@@ -21,10 +15,9 @@ export function fill(text: string, values: Values): string {
   return text.replace(/\{(\w+)\}/g, (place, name: string) => String(values[name] ?? place));
 }
 
-export function counted(
-  text: { one: string; other: string },
-  count: number,
-  values: Values = {},
-): string {
-  return fill(count === 1 ? text.one : text.other, { count, ...values });
+export function counted(text: Plural, count: number, values: Values = {}): string {
+  return fill(count === 1 ? text.one : text.other, {
+    count: count.toLocaleString('es-CO'),
+    ...values,
+  });
 }

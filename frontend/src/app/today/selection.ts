@@ -1,7 +1,7 @@
-import { FULL_SCORE, Match } from '../bids/bid.model';
+import { Match, isAvailable, isInProgress, isPreferred } from '../bids/bid.model';
+import { DAY_MS } from '../bids/dates';
 
 export const MAX_SHOWN = 10;
-const DAY_MS = 86_400_000;
 /** The last day of each band of the orbit. */
 export const BANDS = [1, 3, 7, 14, 30];
 
@@ -14,11 +14,7 @@ export function candidates(matches: Match[], now: Date): Match[] {
   return matches
     .filter(
       (bid) =>
-        daysLeft(bid, now) > 0 &&
-        (bid.decision === 'interested' ||
-          (!bid.decision &&
-            bid.score === FULL_SCORE &&
-            bid.opportunity.stage !== 'interest_closed')),
+        daysLeft(bid, now) > 0 && isAvailable(bid) && (isInProgress(bid) || isPreferred(bid)),
     )
     .sort((a, b) => Date.parse(a.opportunity.deadline) - Date.parse(b.opportunity.deadline));
 }
@@ -28,11 +24,11 @@ export function candidates(matches: Match[], now: Date): Match[] {
  * band in turns, so the bids that close today do not hide those with time to prepare.
  */
 export function choose(bids: Match[], now: Date): Match[] {
-  const preparing = bids.filter((bid) => bid.decision === 'interested').slice(0, MAX_SHOWN);
+  const preparing = bids.filter(isInProgress).slice(0, MAX_SHOWN);
   const bands = BANDS.map((end, index) =>
     bids.filter((bid) => {
       const days = daysLeft(bid, now);
-      return !bid.decision && days <= end && days > (BANDS[index - 1] ?? 0);
+      return !bid.pursuit && days <= end && days > (BANDS[index - 1] ?? 0);
     }),
   );
   const chosen: Match[] = [];

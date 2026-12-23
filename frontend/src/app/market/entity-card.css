@@ -1,0 +1,114 @@
+:host {
+  display: block;
+  min-width: 0;
+  padding: 28px var(--space-xl) 34px;
+  font-size: var(--text-body);
+}
+
+h2 {
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  line-height: 1.18;
+}
+
+h3 {
+  margin: 26px 0 10px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.summary {
+  margin: 10px 0 18px;
+  font-size: var(--text-lead);
+}
+
+.work {
+  padding: 13px 0;
+  border-top: 1px solid var(--color-line);
+  line-height: 1.4;
+}
+
+.work b {
+  font-weight: 600;
+}
+
+.work p {
+  margin-top: 3px;
+}
+
+.work .unknown {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.work a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text);
+  font-weight: 600;
+  text-underline-offset: 5px;
+}
+
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.contacts button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--color-text);
+  border-radius: 24px;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 600;
+  transition:
+    background var(--time-touch),
+    color var(--time-touch);
+}
+
+.contacts [aria-pressed='true'] {
+  background: var(--color-text);
+  color: var(--color-background);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: var(--space-m);
+  margin-top: 24px;
+}
+
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-s);
+  align-items: end;
+  margin-top: var(--space-m);
+}
+
+form .button {
+  min-height: var(--field-height);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-m);
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-line);
+  overflow-wrap: anywhere;
+}
+
+.note b {
+  display: block;
+}
+
+.note button {
+  flex: none;
+}

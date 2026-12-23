@@ -6,7 +6,7 @@ describe('the orbit', () => {
     expect(radii[0]).toBeLessThan(radii[1]);
     expect(radii[1]).toBeLessThan(radii[2]);
     expect(radii[3]).toBe(radii[4]);
-    expect(crossing(30, HEIGHT / 2, 1440)).toBe(1440 - 305);
+    expect(crossing(30, HEIGHT / 2, 1440)).toBe(1440 - 350);
   });
 
   it('keeps the marks between two sizes', () => {

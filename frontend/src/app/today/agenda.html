@@ -1,0 +1,62 @@
+<div class="light">
+  <p class="summary" aria-live="polite">{{ summary() }}</p>
+  @for (group of groups(); track group.name) {
+    <h2>{{ group.name }}</h2>
+    @for (row of group.rows; track row.id) {
+      <article [class.open]="openId() === row.id">
+        <button
+          type="button"
+          class="row"
+          [attr.aria-expanded]="openId() === row.id"
+          (click)="toggle(row.id)"
+        >
+          <span class="day"
+            ><b>{{ row.day }}</b
+            >{{ row.weekday }}</span
+          >
+          <span class="task"
+            ><b>{{ row.name }}</b
+            >{{ row.task.title }}</span
+          >
+          <span class="toggle">{{
+            openId() === row.id ? texts.agenda.cerrar : texts.agenda.abrir
+          }}</span>
+        </button>
+        <div class="fold">
+          <div class="details">
+            <div>
+              <p>{{ row.work }}</p>
+              <p class="later">{{ row.task.why }}</p>
+              @if (row.later) {
+                <p class="later">{{ fill(texts.agenda.despues, { tasks: row.later }) }}</p>
+              }
+              <div class="actions">
+                <a class="button" [routerLink]="['/licitacion', row.id, row.task.screen]">{{
+                  row.task.key === 'decide' ? texts.nav.decidir : texts.orbita.abrir
+                }}</a>
+                @if (row.task.isTold) {
+                  <button
+                    type="button"
+                    class="button quiet"
+                    (click)="done.emit({ bid: row.bid, task: row.task.key })"
+                  >
+                    {{ texts.agenda.listo }}
+                  </button>
+                }
+              </div>
+            </div>
+            <dl>
+              <div class="value">{{ fill(texts.agenda.presupuesto, { value: row.value }) }}</div>
+              @for (check of row.checks; track check.name) {
+                <div>
+                  <dt>{{ check.name }}</dt>
+                  <dd [class]="check.outcome">{{ check.text }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+        </div>
+      </article>
+    }
+  }
+</div>

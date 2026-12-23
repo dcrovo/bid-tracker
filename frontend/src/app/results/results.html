@@ -1,0 +1,148 @@
+<header>
+  <h1>{{ words.titulo }}</h1>
+  @if (rows().length) {
+    <p class="muted">{{ summary() }}</p>
+  }
+</header>
+@if (bids.problem(); as problem) {
+  <p class="notice problem" role="alert">{{ problem }}</p>
+}
+@if (rows().length) {
+  <div class="charts">
+    <section>
+      <h2>{{ words.porProponentes }}</h2>
+      @if (plot(); as plot) {
+        <ul class="legend">
+          @for (item of legend; track item.name) {
+            <li><i [class]="item.tone"></i>{{ item.name }}</li>
+          }
+        </ul>
+        <svg
+          [attr.viewBox]="'0 0 ' + plot.width + ' ' + plot.height"
+          role="group"
+          [attr.aria-label]="words.porProponentes"
+        >
+          <line x1="4" [attr.x2]="plot.width - 4" [attr.y1]="plot.floor" [attr.y2]="plot.floor" />
+          @for (dot of plot.dots; track dot.id) {
+            <circle r="15" [attr.cx]="dot.x" [attr.cy]="dot.y" [class]="dot.tone" role="img">
+              <title>{{ dot.label }}</title>
+            </circle>
+          }
+          @for (tick of plot.ticks; track tick.value) {
+            <text [attr.x]="tick.x" [attr.y]="plot.height - 6" text-anchor="middle">
+              {{ tick.value }}
+            </text>
+          }
+        </svg>
+      } @else {
+        <p class="muted">{{ words.sinProponentes }}</p>
+      }
+    </section>
+    <section>
+      <h2>{{ words.horas }}</h2>
+      @if (hours().length) {
+        <div class="hours">
+          @for (bar of hours(); track bar.id) {
+            <div>
+              <b>{{ bar.text }}</b>
+              <i [class.last]="$last" [style.height.%]="bar.height * 0.75"></i>
+            </div>
+          }
+        </div>
+        <p class="muted">{{ words.horasTexto }}</p>
+      } @else {
+        <p class="muted">{{ words.sinHoras }}</p>
+      }
+    </section>
+  </div>
+  @if (isWaiting()) {
+    <p class="watch unknown">
+      {{ words.ojoSubsanar }}
+      <a [href]="secop" target="_blank" rel="noopener">{{ texts.requisitos.abrirSecop }}</a>
+    </p>
+  }
+  <div class="table">
+    <div class="head" aria-hidden="true">
+      <span>{{ words.colObra }}</span><span>{{ words.colModalidad }}</span
+      ><span>{{ words.colPresupuesto }}</span
+      ><span>{{ words.colProponentes }}</span
+      ><span>{{ words.colResultado }}</span
+      ><span>{{ words.colQuePaso }}</span>
+    </div>
+    @for (row of rows(); track row.id) {
+      <article>
+        <a [routerLink]="['/licitacion', row.id, 'presentar']">{{ row.name }}</a>
+        <span [attr.data-name]="words.colModalidad">{{ row.modality }}</span>
+        <span [attr.data-name]="words.colPresupuesto">{{ row.value }}</span>
+        <span [attr.data-name]="words.colProponentes">{{ row.bidders }}</span>
+        <b [class]="row.tone">{{ row.result }}</b>
+        <span class="story"
+          ><span>{{ row.story }}</span>
+          <button
+            type="button"
+            class="link"
+            [attr.aria-label]="words.anotar + ': ' + row.name"
+            [attr.aria-expanded]="editing() === row.id"
+            (click)="editing.set(editing() === row.id ? null : row.id)"
+          >
+            {{ editing() === row.id ? words.cerrar : words.anotar }}
+          </button>
+        </span>
+        @if (editing() === row.id) {
+          <form (submit)="save(row.id, $event)">
+            <label
+              >{{ words.colResultado }}
+              <select name="stage">
+                @for (choice of choices; track choice.value) {
+                  <option [value]="choice.value" [selected]="choice.value === row.pursuit.stage">
+                    {{ choice.name }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label
+              >{{ words.colProponentes }}
+              <input
+                name="bidders"
+                type="number"
+                min="1"
+                max="1000"
+                [value]="row.pursuit.bidders ?? ''"
+              />
+            </label>
+            <label
+              >{{ words.horasCampo }}
+              <input
+                name="hours"
+                type="number"
+                min="0"
+                max="10000"
+                [value]="row.pursuit.hours ?? ''"
+              />
+            </label>
+            <label class="wide"
+              >{{ words.colQuePaso }}
+              <input name="note" maxlength="500" [value]="row.pursuit.note" />
+            </label>
+            <button type="submit" class="button">{{ words.guardar }}</button>
+          </form>
+        }
+      </article>
+    }
+  </div>
+} @else if (data.hasValue()) {
+  <section class="empty">
+    <h2>{{ words.nadaTitulo }}</h2>
+    <p class="muted">{{ words.nadaTexto }}</p>
+    <a class="button" routerLink="/hoy">{{ words.irHoy }}</a>
+  </section>
+} @else if (data.error()) {
+  <p class="notice">
+    {{ texts.general.sinConexion }}
+    <button type="button" class="link" (click)="data.reload()">
+      {{ texts.general.reintentar }}
+    </button>
+  </p>
+} @else {
+  <img class="loader" src="loader.svg" alt="" width="96" height="96" />
+}

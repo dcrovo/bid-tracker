@@ -1,0 +1,31 @@
+@for (row of rows(); track row.id) {
+  @if (row.arc) {
+    <div class="arc" aria-hidden="true">
+      <svg viewBox="0 0 390 30" preserveAspectRatio="none"><path d="M0 2Q195 46 390 2" /></svg>
+      <span>{{ row.arc }}</span>
+    </div>
+  }
+  <button
+    type="button"
+    class="row"
+    [class.preparing]="row.isPreparing"
+    [class.ready]="row.isReady"
+    [class.draft]="row.isDraft"
+    [attr.aria-expanded]="openId() === row.id"
+    [style.padding-left.px]="row.left"
+    #button
+    (click)="toggle(row.id, button)"
+  >
+    <i></i>
+    <span
+      ><b>{{ row.name }}</b
+      >{{ row.task }}</span
+    >
+    <b>{{ row.date }}</b>
+  </button>
+  @if (openId() === row.id) {
+    <div class="fold">
+      <app-bid-card [bid]="row.bid" (forgotten)="forgotten.emit(row.bid)" />
+    </div>
+  }
+}

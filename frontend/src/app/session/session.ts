@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { firstValueFrom, tap } from 'rxjs';
 
@@ -11,14 +11,24 @@ export interface Invitation {
   companyName: string;
 }
 
-export interface User extends Invitation {
+export interface Alerts {
   alertLevel: 'none' | 'full_fit' | 'sector';
+  alertsDeadlines: boolean;
+  alertsByEmail: boolean;
+}
+
+export interface User extends Invitation, Alerts {
+  id: number;
+  companyId: number;
+  isAdmin: boolean;
+  companies: { id: number; name: string }[];
 }
 
 /** Who is signed in. The browser keeps the session in a cookie that scripts cannot read. */
 @Injectable({ providedIn: 'root' })
 export class Session {
   private readonly http = inject(HttpClient);
+  private readonly document = inject(DOCUMENT);
   private readonly current = signal<User | null>(null);
   readonly user = this.current.asReadonly();
 
@@ -40,6 +50,11 @@ export class Session {
     );
   }
 
+  /** The answer never says whether the account exists. */
+  async sendLink(email: string): Promise<void> {
+    await firstValueFrom(this.http.post('/api/password-reset', { email }));
+  }
+
   async accept(secret: string, password: string): Promise<void> {
     await firstValueFrom(this.http.post(INVITATION_URL, { invitation: secret, password }));
     this.forget();
@@ -48,6 +63,17 @@ export class Session {
   async signOut(): Promise<void> {
     await firstValueFrom(this.http.delete(SESSION_URL));
     this.forget();
+  }
+
+  async chooseAlerts(alerts: Alerts): Promise<void> {
+    await firstValueFrom(this.http.put(`${SESSION_URL}/alerts`, alerts));
+    this.current.update((user) => user && { ...user, ...alerts });
+  }
+
+  /** Every screen shows one company, so the app starts again with the other one. */
+  async switchCompany(companyId: number): Promise<void> {
+    await firstValueFrom(this.http.put(`${SESSION_URL}/company`, { companyId }));
+    this.document.location.assign('/hoy');
   }
 
   forget(): void {

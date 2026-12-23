@@ -1,0 +1,69 @@
+<h2>{{ words.datos }}</h2>
+<p class="muted">{{ words.datosTexto }}</p>
+@if (isEditing()) {
+  <form (submit)="save($event)">
+    <label>{{ words.razonSocial }} <input name="legalName" [value]="profile().legalName" /> </label>
+    <label>{{ words.nit }} <input name="taxId" [value]="profile().taxId" /></label>
+    <label
+      >{{ words.representante }}
+      <input name="legalRepresentative" [value]="profile().legalRepresentative" />
+    </label>
+    <label class="check"
+      ><input type="checkbox" name="isSmall" [checked]="profile().isSmall" />
+      {{ words.esMipyme }}
+    </label>
+    @for (account of accounts; track account.key) {
+      <label
+        >{{ account.name }}
+        <input
+          type="number"
+          step="any"
+          [name]="account.key"
+          [value]="profile().statements?.[account.key] ?? ''"
+        />
+      </label>
+    }
+    <label
+      >{{ words.ingresos }}. {{ words.ingresosAyuda }}
+      <input
+        type="number"
+        min="0"
+        step="any"
+        name="operatingIncome"
+        [value]="profile().operatingIncome ?? ''"
+      />
+    </label>
+    <label
+      >{{ words.profesionales }}
+      <input type="number" min="0" name="professionals" [value]="profile().professionals ?? ''" />
+    </label>
+    <div class="actions">
+      <button type="submit" class="button" [disabled]="company.isBusy()">
+        {{ words.guardar }}
+      </button>
+      <button type="button" class="link" (click)="isEditing.set(false)">
+        {{ words.cancelar }}
+      </button>
+    </div>
+  </form>
+} @else {
+  <dl>
+    @for (row of rows(); track row.name) {
+      <div>
+        <dt>{{ row.name }}</dt>
+        <dd [class.not_met]="!row.value">{{ row.value || words.sinDato }}</dd>
+        <dd class="muted">{{ row.source }}</dd>
+      </div>
+    }
+  </dl>
+  <button type="button" class="button" (click)="isEditing.set(true)">{{ words.corregir }}</button>
+  <app-file-drop
+    accept=".pdf"
+    [text]="words.leerRup"
+    [hint]="profile().statements ? '' : words.sinRup"
+    [busyText]="words.leyendoRup"
+    [isBusy]="company.isBusy()"
+    (chosen)="read($event)"
+  />
+}
+<p aria-live="polite">{{ message() }}</p>

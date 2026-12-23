@@ -1,0 +1,51 @@
+h2 {
+  font-size: var(--text-heading);
+  font-weight: 600;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-m);
+  margin: var(--space-m) 0;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 var(--space-m);
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0 0 var(--space-xs);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.answer {
+  min-height: var(--control-height);
+  padding: 0 20px;
+  border: 1px solid currentColor;
+  border-radius: var(--pill);
+  background: transparent;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.answer[aria-pressed='true'] {
+  background: var(--color-text);
+  color: var(--color-background);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-m);
+}

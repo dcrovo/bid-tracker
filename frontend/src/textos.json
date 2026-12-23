@@ -1,4 +1,55 @@
 {
+  "general": {
+    "sinConexion": "No hay conexión con el servidor. Intenta de nuevo.",
+    "reintentar": "Reintentar",
+    "enConstruccion": "Esta pantalla no está lista.",
+    "menuPrincipal": "Menú principal",
+    "logo": "IO Bid, ir a Hoy",
+    "millones": "{amount} millones",
+    "sinPresupuesto": "Presupuesto sin publicar",
+    "sinPublicar": "La entidad no la ha publicado. Confirma en SECOP cuándo abre.",
+    "sinFase": "SECOP no dice en qué fase va.",
+    "fases": {
+      "draft": "En borrador",
+      "interest": "Manifestación de interés",
+      "interest_closed": "Solo para quienes manifestaron interés",
+      "offers": "Recibe ofertas",
+      "unpublished": "Sin publicar",
+      "unknown": "Sin confirmar"
+    },
+    "plazo": "{count} {unit}",
+    "hoyHora": "Hoy, {time}",
+    "mananaHora": "Mañana, {time}",
+    "dias": {
+      "one": "{count} día",
+      "other": "{count} días"
+    },
+    "horas": {
+      "one": "{count} hora",
+      "other": "{count} horas"
+    },
+    "minutos": {
+      "one": "{count} minuto",
+      "other": "{count} minutos"
+    },
+    "yDespues": "{first} y {second}",
+    "obras": {
+      "placaHuella": "placa huella",
+      "via": "vía",
+      "puente": "puente",
+      "andenes": "andenes",
+      "acueducto": "acueducto",
+      "alcantarillado": "alcantarillado",
+      "colegio": "colegio",
+      "vivienda": "vivienda",
+      "parque": "parque",
+      "interventoria": "interventoría",
+      "estudios": "estudios y diseños",
+      "obra": "obra",
+      "consultoria": "consultoría"
+    },
+    "bogota": "Bogotá"
+  },
   "nav": {
     "hoy": "Hoy",
     "buscar": "Buscar",
@@ -7,7 +58,8 @@
     "volver": "Volver a Hoy",
     "decidir": "Decidir",
     "preparar": "Preparar",
-    "presentar": "Presentar"
+    "presentar": "Presentar",
+    "pasos": "Pasos de la licitación"
   },
   "entrar": {
     "titulo": "Iniciar sesión",
@@ -27,7 +79,13 @@
     "crear": "Crear cuenta",
     "creada": "Cuenta creada",
     "irAHoy": "Ir a Hoy",
-    "tengoCuenta": "Ya tengo cuenta"
+    "tengoCuenta": "Ya tengo cuenta",
+    "abrirInvitacion": "Abre el enlace que te llegó con la invitación.",
+    "olvide": "Olvidé la contraseña",
+    "olvideTexto": "Escribe el correo y te llega un enlace para crear otra.",
+    "olvideEnviar": "Enviar enlace",
+    "olvideEnviado": "Si hay una cuenta con ese correo, el enlace va en camino.",
+    "volver": "Volver"
   },
   "nuevaEmpresa": {
     "volver": "Volver a {company}",
@@ -54,7 +112,17 @@
       "one": "Hoy hay {count} licitación para esta empresa.",
       "other": "Hoy hay {count} licitaciones para esta empresa."
     },
-    "confirmar": "Confirmar y verlas"
+    "confirmar": "Confirmar y verlas",
+    "leyendo": "Leyendo el RUP",
+    "nombre": "Nombre corto",
+    "contratos": {
+      "one": "{total} SMMLV en {count} contrato",
+      "other": "{total} SMMLV en {count} contratos"
+    },
+    "leidoAyuda2": "Cambiar archivo",
+    "sinRup": "El RUP se puede subir después.",
+    "crearSinRup": "Crear sin RUP",
+    "faltaNombre": "Escribe el nombre de la empresa."
   },
   "hoy": {
     "titulo": "Pendientes de hoy",
@@ -63,7 +131,13 @@
     "orbita": "Órbita",
     "agenda": "Agenda",
     "programa": "Programa",
-    "etapas": "Etapas"
+    "etapas": "Etapas",
+    "ninguna": "No hay licitaciones abiertas que nos sirvan.",
+    "hayMas": "Se ven {shown} de {total}. Las demás están en Buscar.",
+    "nuevas": {
+      "one": "Salió {count} licitación nueva.",
+      "other": "Salieron {count} licitaciones nuevas."
+    }
   },
   "orbita": {
     "mover": "Mover la fecha",
@@ -113,7 +187,10 @@
     "adelanto": {
       "one": "En {count} día",
       "other": "En {count} días"
-    }
+    },
+    "masProxima": "La más próxima: {name}, {date}.",
+    "elegida": "Licitación elegida",
+    "decidir": "Decidir"
   },
   "tareas": {
     "firmar": "Firmar la carta de presentación",
@@ -139,7 +216,7 @@
     "indicadores": "Indicadores financieros",
     "cumple": "Cumple",
     "carta": "Carta firmada",
-    "interes": "Manifestación de interés",
+    "interes": "Manifestar interés",
     "polizaCorta": "Póliza de seriedad",
     "noTenemos": "No tenemos",
     "tiempo": "Tiempo",
@@ -149,7 +226,17 @@
     "completos": "Completos",
     "porDecidir": "Por decidir",
     "enPreparacion": "En preparación",
-    "listaSubir": "Lista para subir"
+    "listaSubir": "Lista para subir",
+    "interesTexto": "Si no se manifiesta interés, no dejan presentar la oferta.",
+    "socioTexto3": "Solos no cumplimos.",
+    "bajarPliego": "Bajar el pliego de SECOP",
+    "bajarPliegoTexto": "Súbelo aquí para saber qué piden.",
+    "precio": "Aprobar el precio",
+    "precioTexto": "No puede pasar del presupuesto oficial.",
+    "documentos": "Completar los documentos",
+    "subirTexto2": "Mejor no dejarla para el último día.",
+    "noCumple": "No cumple",
+    "capacidad": "Capacidad residual"
   },
   "agenda": {
     "pendientes": {
@@ -164,7 +251,9 @@
     "cerrar": "Cerrar",
     "listo": "Listo",
     "dejar": "Dejar pendiente",
-    "presupuesto": "Presupuesto: {value}"
+    "presupuesto": "Presupuesto: {value}",
+    "despues": "Después: {tasks}.",
+    "masAdelante": "Más adelante"
   },
   "programa": {
     "ayuda": "Cada barra va hasta la fecha límite.",
@@ -174,13 +263,14 @@
     "dejar": "Dejar pendiente",
     "listo": "Listo",
     "fechaLimite": "Fecha límite: {date}",
-    "presupuesto": "Presupuesto: {value}"
+    "presupuesto": "Presupuesto: {value}",
+    "zoom": "Días que se ven"
   },
   "etapas": {
-    "ayuda": "Abre una obra para cambiarla de etapa.",
+    "ayuda": "Abre una licitación para cambiarla de etapa.",
     "sub1": "¿Vamos o no?",
     "sub2": "Faltan documentos",
-    "sub3": "Falta firmar o subir",
+    "sub3": "Solo falta subirla",
     "vence": {
       "one": "Vence en {count} día",
       "other": "Vence en {count} días"
@@ -196,7 +286,7 @@
     "sinPresentar": "{bid} quedó sin presentar."
   },
   "buscar": {
-    "obras": "Obras",
+    "obras": "Licitaciones",
     "estadoTodas": "abiertas o en borrador",
     "estadoAbiertas": "abiertas",
     "estadoBorrador": "en borrador",
@@ -208,10 +298,10 @@
     "avisoActivo": "Aviso activado",
     "actualiza": "Los datos de SECOP se actualizan cada madrugada.",
     "cuenta": {
-      "one": "{count} obra",
-      "other": "{count} obras"
+      "one": "{count} licitación",
+      "other": "{count} licitaciones"
     },
-    "colObra": "Obra",
+    "colObra": "Licitación",
     "colMunicipio": "Municipio",
     "colPresupuesto": "Presupuesto",
     "colFecha": "Próxima fecha",
@@ -219,8 +309,26 @@
     "cierre": "Cierre",
     "observaciones": "Observaciones",
     "decidir": "Decidir",
-    "ninguna": "No hay obras con esos filtros.",
-    "nota": "Proponentes: lo usual en obras de 2026 de la misma modalidad y un valor parecido."
+    "ninguna": "No hay licitaciones con esos filtros.",
+    "nota": "Proponentes: lo usual en obras de 2026 de la misma modalidad y un valor parecido.",
+    "fase": "Fase",
+    "departamento": "Departamento",
+    "valorMaximo": "Valor máximo",
+    "buscarPalabra": "Buscar palabra",
+    "todoElPais": "todo el país",
+    "hasta": "{amount} millones",
+    "sinDato": "Sin dato",
+    "verMas": {
+      "one": "Ver {count} más",
+      "other": "Ver {count} más"
+    },
+    "enCurso": "Preparar",
+    "soloMias": "Salen las que van con lo que hace la empresa. Se cambia en Empresa.",
+    "de": "de",
+    "ver": "Ver",
+    "alcance": "Cuáles ver",
+    "soloPreferidas": "las que buscamos",
+    "todoSector": "todas las del sector"
   },
   "decidir": {
     "fecha": "Próxima fecha",
@@ -238,7 +346,7 @@
     "endeudamiento": "Endeudamiento",
     "capacidad": "Capacidad residual",
     "tiempo": "Tiempo",
-    "sinExperiencia": "No hay {workType} en el RUP",
+    "sinExperiencia": "Sin contratos con ese código UNSPSC",
     "piden": "Piden {value}",
     "minimo": "Mínimo {value}",
     "maximo": "Máximo {value}",
@@ -271,7 +379,38 @@
     },
     "irPreparar": "Ir a preparar",
     "revisar": "Volver a revisar",
-    "tenemos": "Tenemos {value}"
+    "tenemos": "Tenemos {value}",
+    "pareceSi": "Parece que cumplimos",
+    "pareceSocio": "Parece que falta un socio",
+    "porRevisar": "Por revisar",
+    "txtEstimado": "Estimado. Se confirma con el pliego.",
+    "txtSinDatos": "Faltan los datos de la empresa.",
+    "subirRup": "Subir el RUP",
+    "txtSolos": "Cumplimos lo que se ha revisado.",
+    "txtNoSolos": "Solos no cumplimos todo.",
+    "txtDudas": "Faltan requisitos por revisar.",
+    "suelenPedir": "Suelen pedir {value}",
+    "sinDato": "Sin dato",
+    "sinPedir": "Se sabe con el pliego",
+    "loUsual": {
+      "one": "Lo usual es {count} proponente.",
+      "other": "Lo usual son {count} proponentes."
+    },
+    "contexto": "{procurementType} {range}, procesos adjudicados en {year}.",
+    "rangoEntre": "de {from} a {to} millones",
+    "rangoHasta": "de hasta {to} millones",
+    "rangoDesde": "de más de {from} millones",
+    "ojo": "Ojo con los pliegos sastre.",
+    "sinCompetencia": "Hay muy pocos procesos parecidos para saber cuántos se presentan.",
+    "enCurso": "Ya está en Preparar.",
+    "cerrada": "Este proceso ya cerró.",
+    "noEsta": "No encontramos esa licitación.",
+    "otras": "Otras por decidir",
+    "ver": "Ver el proceso en SECOP",
+    "maximoCorto": "Máximo",
+    "minimoCorto": "Mínimo",
+    "quedanNada": "Cierra hoy",
+    "escritoAMano": "{need}, escrito a mano"
   },
   "requisitos": {
     "pestana": "Requisitos",
@@ -349,7 +488,70 @@
       "other": "{count} páginas"
     },
     "soltar": "Arrastra los archivos aquí",
-    "quitar": "Quitar el último"
+    "quitar": "Quitar el último",
+    "sinRequisitos": "Sube el pliego y las matrices. De ahí salen los requisitos, con la página.",
+    "quitarRequisito": "Quitar este requisito",
+    "tipo": "Tipo",
+    "tipoIndicador": "Indicador financiero",
+    "tipoExperiencia": "Experiencia",
+    "tipoOtro": "Otro",
+    "limite": "Valor que piden",
+    "maxContratos": "Máximo de contratos",
+    "porcentaje": "Porcentaje del presupuesto",
+    "presupuestoSmmlv": "Presupuesto en SMMLV",
+    "codigos": "Códigos UNSPSC, separados por coma",
+    "documento": "Documento",
+    "ninguno": "Ninguno",
+    "frase": "Frase del pliego",
+    "fraseAyuda": "Tal cual está en el pliego",
+    "faltaValor": "Falta el valor que piden.",
+    "faltaFrase": "Para citar el pliego se necesitan el documento, la página y la frase.",
+    "tenemos": "Tenemos",
+    "experiencia": "Experiencia",
+    "smmlv": "{value} SMMLV",
+    "indicadores": {
+      "liquidity": "Índice de liquidez",
+      "debt": "Nivel de endeudamiento",
+      "interest_coverage": "Cobertura de intereses",
+      "return_on_equity": "Rentabilidad del patrimonio",
+      "return_on_assets": "Rentabilidad del activo",
+      "working_capital": "Capital de trabajo",
+      "equity": "Patrimonio"
+    },
+    "archivos": "Archivos de SECOP",
+    "archivosAyuda": "SECOP no deja bajarlos automáticamente. Bájalos allá y súbelos aquí.",
+    "soltarAyuda": "PDF, Word, Excel o ZIP, hasta 30 MB",
+    "leyendo": "Leyendo el archivo",
+    "buscando": "Buscando los archivos en SECOP",
+    "sinLista": "SECOP no entregó la lista de archivos.",
+    "verPaginas": "Ver {pages}",
+    "borrar": "Quitar",
+    "otros": {
+      "one": "Hay {count} archivo más en SECOP.",
+      "other": "Hay {count} archivos más en SECOP."
+    },
+    "sociosTitulo": "Con quién vamos",
+    "sociosTexto": "{company} va con el {share} %.",
+    "sinSocios": "Vamos solos.",
+    "socio": "Socio",
+    "participacion": "Participación, %",
+    "agregarSocio": "Agregar",
+    "sinSociosGuardados": "No hay socios guardados.",
+    "agregarEnEmpresa": "Agregar uno en Empresa",
+    "hecho": "Ya se hizo",
+    "observacion": "Descargar la observación",
+    "siCumplimos": "Cumplimos",
+    "noCumplimos": "No cumplimos",
+    "pliegoDice": "El pliego dice {value}",
+    "usarPliego": "Usar el del pliego",
+    "experienciaLeida": "{value}, {percentage} % en máximo {count} contratos",
+    "leerIa": "Leer con IA",
+    "leyendoIa": "La IA está leyendo. Puede tardar unos minutos.",
+    "leidoIa": {
+      "one": "La IA encontró {count} requisito más. Revísalo.",
+      "other": "La IA encontró {count} requisitos más. Revísalos."
+    },
+    "leidoIaNada": "La IA no encontró nada más."
   },
   "documentos": {
     "resumen": "{count} de {total} documentos listos. Faltan {pending}.",
@@ -418,7 +620,58 @@
     "abrir": "Abrir el documento",
     "reemplazar": "Reemplazar",
     "adenda": "Si sale una adenda, aquí aparece qué cambió.",
-    "irPresentar": "Ir a presentar"
+    "irPresentar": "Ir a presentar",
+    "resumenListos": "Los {total} documentos están listos.",
+    "pendientes": {
+      "one": "Documentos listos: {count} de {total}.",
+      "other": "Documentos listos: {count} de {total}."
+    },
+    "noVa": "No lo piden",
+    "cartaAyuda2": "Si la entidad publicó su propio formato, hay que usar ese.",
+    "fuenteSecop": "SECOP II",
+    "fuenteEmpresa": "Empresa",
+    "fuentePliego": "Confirmar en el pliego",
+    "fuentePrecio": "Oferta económica",
+    "valor": "Valor de la oferta",
+    "marcarFirmada": "Marcar como firmada",
+    "quitarFirma": "Quitar la firma",
+    "cartaArchivo": "Sube aquí la carta firmada.",
+    "subir": "Subir el documento",
+    "subirOtro": "Subir otro",
+    "deEmpresa": "Es el de la empresa",
+    "deEstaOferta": "Solo para esta oferta",
+    "estado": "Estado",
+    "automatico": "Según los archivos subidos",
+    "ayudas": {
+      "incorporation": "Certificado de existencia y representación legal. Casi siempre lo piden de menos de 30 días.",
+      "rup": "Tiene que estar vigente y en firme el día del cierre.",
+      "guarantee": "Lo usual es asegurar {value}, el 10 % del presupuesto. Confírmalo en el pliego. Sin la póliza rechazan la oferta y no se puede subsanar.",
+      "social_security": "Certificación de pago de los últimos seis meses, firmada por el revisor fiscal o el representante legal.",
+      "experience": "Los contratos del RUP que mejor cumplen lo que piden.",
+      "residual_capacity": "Obras en ejecución y cálculo de la capacidad.",
+      "team": "Hojas de vida, títulos y certificados del equipo que piden.",
+      "quality": "Formato de la entidad para el puntaje de calidad.",
+      "national_industry": "Formato de la entidad para el puntaje de industria nacional.",
+      "consortium": "Firmado por todos, con la participación y las tareas de cada uno. Casi siempre la entidad publica el formato."
+    },
+    "solicitud": "Solicitud para la aseguradora, en Word",
+    "bajarWord": "Descargar en Word",
+    "faltaPresupuesto": "La entidad no ha publicado el presupuesto.",
+    "guardado": "Guardado.",
+    "guardarPrecio": "Guardar sin aprobar",
+    "soloAdmin": "El precio lo aprueba quien administra la empresa.",
+    "apu2": "Costos de nuestros APU. Cantidades de la entidad.",
+    "adjuntarPresupuesto": "Sube aquí el formulario de presupuesto diligenciado.",
+    "consorcio": "Documento de consorcio o unión temporal",
+    "nombreConsorcio": "Nombre del consorcio o unión temporal",
+    "representanteConsorcio": "Representante",
+    "integrantes": "Integrantes",
+    "deQuien": "De quién es",
+    "deEsteSocio": "De {member}",
+    "ayudaSocios": "Cada integrante tiene que entregar el suyo.",
+    "faltaArchivo": "Falta el archivo",
+    "aparte": "Se sube aparte",
+    "subirAparte": "Lo subimos directo a SECOP"
   },
   "presentar": {
     "cierra": "Cierra el {date}",
@@ -444,21 +697,52 @@
     "p5Campo": "Número de constancia",
     "p5Boton": "Guardar",
     "presentada": "Oferta presentada",
-    "presentadaTexto": "Quedó guardada la constancia. Si piden subsanar, te avisamos.",
+    "presentadaTexto": "Quedó guardada la constancia. Si piden subsanar, el aviso llega a SECOP, no aquí.",
     "verResultados": "Ver resultados",
     "deshacer": "Deshacer el último paso",
-    "quedan": "Quedan {time}"
+    "quedan": "Quedan {time}",
+    "avance": "{count} de {total} pasos",
+    "yaCerro": "Ya cerró",
+    "faltan": {
+      "one": "Falta {count} documento",
+      "other": "Faltan {count} documentos"
+    },
+    "todoListo": "Los {total} documentos están listos.",
+    "sinArchivos": "No hay archivos subidos en Documentos.",
+    "sigue": "Ya los bajé",
+    "sinPrecio": "El precio no está aprobado.",
+    "precio": "El precio aprobado es {value}. Revisa que quede igual.",
+    "p4Texto2": "Se sube con el usuario de la empresa en SECOP.",
+    "presentadaTexto2": "Quedó guardada la constancia {receipt}. Si piden subsanar, el aviso llega a SECOP, no aquí. Hay que estar pendiente.",
+    "noDecidida": "Falta decidir si vamos.",
+    "irDecidir": "Ir a decidir",
+    "abrirSecop": "Abrir en SECOP",
+    "irPreparar": "Ir a preparar",
+    "seguirSin": "Seguir sin completar",
+    "riesgo": {
+      "one": "Falta {count} documento. Así pueden rechazar la oferta.",
+      "other": "Faltan {count} documentos. Así pueden rechazar la oferta."
+    },
+    "volver": "Volver",
+    "seguir": "Seguir",
+    "riesgoFirma": "Faltan datos en la carta. ¿Marcarla como firmada?",
+    "sinArchivo": "Faltan en la descarga:",
+    "venceAntes": "Se vence el {date}, antes del cierre",
+    "cambiar": "Cambiar",
+    "deSocio": "{document} de {member}",
+    "aparte": "No van en la descarga. Hay que subirlos aparte a SECOP:",
+    "noCumplimos": {
+      "one": "Hay {count} requisito que no cumplimos.",
+      "other": "Hay {count} requisitos que no cumplimos."
+    }
   },
   "resultados": {
-    "subsanar": "{bid}: piden subsanar {document}",
-    "subsanarTexto": "No se lee la fecha del acta de liquidación. La respuesta está lista, con el acta adjunta. Si no se responde, rechazan la oferta.",
-    "revisar": "Revisar la respuesta",
     "porProponentes": "Proponentes por oferta",
     "ganadas": "Ganadas",
     "perdidas": "Perdidas",
     "horas": "Horas por oferta",
     "horasTexto": "Las últimas seis, de la más vieja a la más nueva.",
-    "colObra": "Obra",
+    "colObra": "Licitación",
     "colModalidad": "Modalidad",
     "colPresupuesto": "Presupuesto",
     "colProponentes": "Proponentes",
@@ -468,7 +752,29 @@
     "perdida": "Perdida",
     "rechazada": "Rechazada",
     "enEvaluacion": "En evaluación",
-    "unico": "Único proponente"
+    "unico": "Único proponente",
+    "rechazadas": "Rechazadas",
+    "titulo": "Resultados",
+    "nadaTitulo": "No hay ofertas presentadas",
+    "nadaTexto": "Aparecen aquí cuando guardas la constancia. El resultado se busca en SECOP todos los días.",
+    "irHoy": "Ir a Hoy",
+    "ganoOtro": "Ganó {name}",
+    "anotar": "Anotar",
+    "cerrar": "Cancelar",
+    "guardar": "Guardar",
+    "horasCampo": "Horas de trabajo",
+    "sinHoras": "Anota las horas de cada oferta.",
+    "sinProponentes": "No se sabe todavía cuántos se presentaron.",
+    "unProponentes": {
+      "one": "{count} proponente",
+      "other": "{count} proponentes"
+    },
+    "presentadas": {
+      "one": "{count} oferta presentada. Ganadas: {won}.",
+      "other": "{count} ofertas presentadas. Ganadas: {won}."
+    },
+    "hCorta": "{count} h",
+    "ojoSubsanar": "Si piden subsanar, el aviso llega a SECOP, no aquí."
   },
   "empresa": {
     "nueva": "Nueva empresa",
@@ -510,7 +816,6 @@
     "avisos": "Mis avisos",
     "avisoObra": "Sale una obra que nos sirve",
     "avisoFecha": "Se acerca un vencimiento",
-    "avisoEntidad": "Piden subsanar o aclarar",
     "avisosPor": "Recibirlos por",
     "ambos": "La app y el correo",
     "soloApp": "Solo en la app",
@@ -528,7 +833,126 @@
     "ayudaSocio": "Escribe el nombre del socio y sube su RUP.",
     "ayudaDocumento": "Elige un PDF. Antes de guardar se revisan los datos.",
     "ayudaInvitar": "La invitación llega por correo.",
-    "ayudaObra": "Entidad, objeto, valor, fechas y porcentaje de participación."
+    "ayudaObra": "Entidad, objeto, valor, fechas y porcentaje de participación.",
+    "empresas": "Empresas",
+    "tipos": {
+      "rup": "RUP",
+      "incorporation": "Cámara de Comercio",
+      "social_security": "Seguridad social y parafiscales",
+      "team": "Equipo de trabajo",
+      "tax_registration": "RUT",
+      "other": "Otro documento"
+    },
+    "tipoDocumento": "Tipo de documento",
+    "fechaVence": "Vence el",
+    "fechaOpcional": "Déjalo vacío si no vence",
+    "archivo": "Arrastra el archivo aquí",
+    "guardando": "Guardando",
+    "leyendoRup": "Leyendo el RUP",
+    "eliminar": "Eliminar {document}",
+    "rupFecha": "El RUP se renueva cada año, a más tardar el quinto día hábil de abril.",
+    "camaraFecha": "Casi siempre la piden de menos de 30 días.",
+    "leerRup": "Subir el RUP y leerlo",
+    "rupLeido": "RUP leído. Contratos: {count}.",
+    "sinRup": "Sube el RUP. De ahí salen los indicadores y la experiencia.",
+    "razonSocial": "Razón social",
+    "nit": "NIT",
+    "representante": "Representante legal",
+    "experiencia": "Experiencia registrada",
+    "experienciaValor": {
+      "one": "{count} contrato, {total} SMMLV",
+      "other": "{count} contratos, {total} SMMLV"
+    },
+    "liquidez": "Liquidez",
+    "endeudamiento": "Endeudamiento",
+    "corte": "RUP, corte {year}",
+    "delRup": "RUP",
+    "tamano": "Tamaño",
+    "mipyme": "Mipyme",
+    "grande": "Gran empresa",
+    "esMipyme": "Somos mipyme",
+    "ingresos": "Ingresos operacionales",
+    "ingresosAyuda": "El mejor año de los últimos cinco",
+    "profesionales": "Ingenieros y arquitectos en nómina",
+    "paraCapacidad": "Para la capacidad residual",
+    "anio": "Año de corte",
+    "activoCorriente": "Activo corriente",
+    "activoTotal": "Activo total",
+    "pasivoCorriente": "Pasivo corriente",
+    "pasivoTotal": "Pasivo total",
+    "utilidad": "Utilidad operacional",
+    "intereses": "Gastos de intereses",
+    "cancelar": "Cancelar",
+    "guardado": "Guardado.",
+    "sinDato": "Sin dato",
+    "pendienteInvitacion": "Invitación sin aceptar",
+    "miembro": "Prepara ofertas",
+    "quitar": "Quitar",
+    "confirmarQuitar": "Sí, quitar",
+    "tu": "tú",
+    "invitacionEnviada": "Invitación enviada a {email}.",
+    "invitacionEnlace": "Los correos están apagados. Mándale este enlace a {email}. Sirve una sola vez.",
+    "copiar": "Copiar enlace",
+    "copiado": "Copiado.",
+    "soloAdmin": "Solo quien administra puede invitar.",
+    "nivel": "Avisarme de",
+    "nivelTodo": "Solo las que cumplen todo lo que buscamos",
+    "nivelSector": "Todas las del sector",
+    "nivelNada": "Ninguna",
+    "avisoVence": "Avisarme cuando se acerque un vencimiento",
+    "porCorreo": "Recibirlos por correo",
+    "busquedasGuardadas": "Búsquedas con aviso",
+    "sinBusquedas": "Ninguna. Se guardan en Buscar.",
+    "entidad": "Entidad",
+    "objeto": "Objeto",
+    "valor": "Valor",
+    "inicio": "Inicio",
+    "fin": "Terminación",
+    "participacion": "Participación, %",
+    "faltanDatosCapacidad": "Para calcular la capacidad residual faltan los ingresos y los profesionales.",
+    "capacidadPorObra": "La capacidad residual depende del presupuesto de cada proceso. Se ve en Decidir.",
+    "sinObras": "No hay obras en ejecución.",
+    "obraHasta": "{value}, hasta el {date}",
+    "nombreSocio": "Nombre del socio",
+    "sinSocios": "No hay socios.",
+    "socioDatos": {
+      "one": "{count} contrato en el RUP",
+      "other": "{count} contratos en el RUP"
+    },
+    "subirSuRup": "Subir su RUP",
+    "buscamos": "Lo que buscamos",
+    "buscamosTexto": "Con esto se escogen las licitaciones de Hoy y de Buscar.",
+    "tiposContrato": "Tipos de contrato",
+    "palabras": "Palabras que buscamos",
+    "excluidas": "Palabras que descartamos",
+    "zonas": "Departamentos",
+    "todosDepartamentos": "Si no marcas ninguno, salen todos.",
+    "modalidades": "Modalidades",
+    "minimo": "Valor mínimo, en millones",
+    "maximo": "Valor máximo, en millones",
+    "separadas": "Separadas por comas",
+    "guardarBusqueda": "Guardar lo que buscamos",
+    "faltaTipo": "Escoge al menos un tipo de contrato o una palabra.",
+    "rangoMal": "El valor mínimo es mayor que el máximo.",
+    "volverEmpresa": "Volver a {company}",
+    "iaTexto": "Busca en el pliego los requisitos que falten. Cada uno queda con su frase y su página.",
+    "iaClaveAyuda": "La clave queda cifrada y no se vuelve a mostrar. El proveedor le cobra el uso a la empresa y recibe las páginas que se leen.",
+    "sinFecha": "Falta la fecha de vencimiento",
+    "ia": "Lectura con IA",
+    "iaProveedor": "Proveedor",
+    "iaProveedores": {
+      "claude": "Claude",
+      "openai": "OpenAI",
+      "local": "Modelo del servidor"
+    },
+    "iaClave": "Clave de API",
+    "iaModelos": "Ver modelos",
+    "iaModelo": "Modelo",
+    "iaActivar": "Activar",
+    "iaActiva": "Activa: {provider}, {model}.",
+    "iaQuitar": "Quitar la clave",
+    "iaApagada": "No está activada en este servidor.",
+    "iaSinActivar": "No está activada. La activa quien administra la empresa."
   },
   "mercado": {
     "titulo": "Mercado de obras públicas",
@@ -619,6 +1043,26 @@
     "enContratos": {
       "one": "en {count} contrato.",
       "other": "en {count} contratos."
+    },
+    "billones": {
+      "one": "{amount} billón",
+      "other": "{amount} billones"
+    },
+    "mapa": "Mapa por región",
+    "linea": "Pasado o futuro",
+    "ficha": "Ficha de la entidad",
+    "listaEntidades": "Entidades",
+    "sinObrasEntidad": "No tiene obras en esta etapa.",
+    "inicioSinMes": "Inicio en {year}.",
+    "quitarNota": "Quitar la nota",
+    "guardadoNota": "Guardado.",
+    "sinSuValor": {
+      "one": "{count} está contada sin valor: falta o no cuadra.",
+      "other": "{count} están contadas sin valor: falta o no cuadra."
+    },
+    "obras": {
+      "one": "{count} obra",
+      "other": "{count} obras"
     }
   },
   "celular": {

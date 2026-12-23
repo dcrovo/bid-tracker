@@ -1,0 +1,109 @@
+.row {
+  scroll-margin-top: 12px;
+
+  --tone: var(--color-text);
+
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px var(--space-xl) 6px 18px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.row.preparing {
+  --tone: var(--color-bronze);
+}
+
+.row.ready {
+  --tone: var(--color-complies);
+}
+
+.row i {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--tone);
+  border-radius: 50%;
+}
+
+.draft i {
+  border-style: dashed;
+}
+
+.preparing:not(.draft) i {
+  background: var(--tone);
+}
+
+.row span {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  line-height: 1.35;
+}
+
+.row span b {
+  display: block;
+  color: var(--color-text);
+  font-size: var(--text-body);
+}
+
+.row b {
+  font-weight: 600;
+}
+
+.row > b {
+  max-width: 88px;
+  font-size: var(--text-small);
+  line-height: 1.35;
+  text-align: right;
+}
+
+.arc {
+  position: relative;
+  height: 44px;
+  text-align: center;
+}
+
+.arc svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 30px;
+}
+
+.arc path {
+  fill: none;
+  stroke: var(--color-line);
+  vector-effect: non-scaling-stroke;
+}
+
+.arc span {
+  position: relative;
+  top: 13px;
+  padding: 0 10px;
+  background: var(--color-background);
+  color: var(--color-text-muted);
+}
+
+.fold {
+  display: grid;
+  animation: unfold 0.28s var(--ease-arrive);
+}
+
+@keyframes unfold {
+  from {
+    grid-template-rows: 0fr;
+  }
+
+  to {
+    grid-template-rows: 1fr;
+  }
+}
+
+.fold app-bid-card {
+  overflow: hidden;
+  min-height: 0;
+}

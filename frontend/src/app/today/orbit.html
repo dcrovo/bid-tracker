@@ -17,20 +17,31 @@
       class="bid"
       [class.past]="mark.isPast"
       [class.preparing]="mark.isPreparing"
+      [class.ready]="mark.isReady"
       [class.draft]="mark.isDraft"
       [attr.aria-pressed]="selectedId() === mark.bid.opportunity.id"
       [style.left.px]="mark.left"
       [style.top.px]="mark.top"
-      (click)="select(mark.bid.opportunity.id)"
+      (click)="selectedId.set(mark.bid.opportunity.id)"
     >
       <span class="box"><i [style.width.px]="mark.size" [style.height.px]="mark.size"></i></span>
       <span class="name">
-        <b>{{ mark.place }}</b><span class="work">{{ mark.work }}</span>
+        <b>{{ mark.name }}</b>
         <small>{{ mark.facts }}</small>
       </span>
     </button>
   }
+  <ul>
+    <li><i></i>{{ texts.orbita.porDecidir }}</li>
+    <li class="preparing"><i></i>{{ texts.orbita.preparando }}</li>
+    <li class="preparing ready"><i></i>{{ texts.orbita.lista }}</li>
+    <li>{{ texts.orbita.borrador }}</li>
+  </ul>
 </div>
+
+@if (selected(); as bid) {
+  <app-bid-card [bid]="bid" (forgotten)="forgotten.emit(bid)" />
+}
 
 <div class="controls">
   <label for="ahead">{{ texts.orbita.mover }}</label>
@@ -44,61 +55,4 @@
     (input)="daysAhead.set(ahead.valueAsNumber)"
   />
   <span class="summary" aria-live="polite">{{ summary() }}</span>
-  <ul>
-    <li><i></i>{{ texts.orbita.porDecidir }}</li>
-    <li class="preparing"><i></i>{{ texts.orbita.preparando }}</li>
-    <li>{{ texts.orbita.borrador }}</li>
-  </ul>
 </div>
-
-@if (selected(); as bid) {
-  <section #details class="light" [attr.aria-label]="texts.orbita.elegida">
-    <div class="what">
-      <h2>{{ workOf(bid.opportunity) }}</h2>
-      <p class="muted">{{ readable(bid.opportunity.entity) }}, {{ bid.opportunity.department }}</p>
-    </div>
-    <div>
-      <p class="value">{{ pesos(bid.opportunity.estimatedValue) }}</p>
-      <p class="muted">{{ deadline(bid.opportunity) }}</p>
-      @if (bid.opportunity.valueWarning; as warning) {
-        <p class="warning">{{ warning }}</p>
-      }
-    </div>
-    <div>
-      @if (bid.decision) {
-        <p class="step">{{ texts.orbita.preparando }}</p>
-      } @else {
-        <p class="step">{{ nextStep[bid.opportunity.stage] }}</p>
-      }
-      <div class="actions">
-        @if (bid.decision) {
-          <button
-            type="button"
-            class="button quiet"
-            (click)="decided.emit({ bid, decision: null })"
-          >
-            {{ texts.decidir.deshacer }}
-          </button>
-        } @else {
-          <button
-            type="button"
-            class="button"
-            (click)="decided.emit({ bid, decision: 'interested' })"
-          >
-            {{ texts.decidir.vamos }}
-          </button>
-          <button
-            type="button"
-            class="button quiet"
-            (click)="decided.emit({ bid, decision: 'discarded' })"
-          >
-            {{ texts.decidir.noVamos }}
-          </button>
-        }
-        @if (bid.opportunity.url; as url) {
-          <a [href]="url" target="_blank" rel="noopener">{{ texts.mercado.verSecop }}</a>
-        }
-      </div>
-    </div>
-  </section>
-}

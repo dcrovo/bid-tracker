@@ -1,0 +1,186 @@
+<app-bid-heading />
+<div class="panels">
+  <nav [attr.aria-label]="words.estado">
+    @for (item of items(); track item.key) {
+      <button
+        type="button"
+        [attr.aria-pressed]="item.key === selected() && !fold.isFolded()"
+        #row
+        (click)="open(item.key, row)"
+      >
+        <span class="number">{{ item.number }}</span>
+        <span>{{ item.name }}</span>
+        <span [class]="item.tone">{{ item.status }}</span>
+      </button>
+      @if (fold.isNarrow() && !fold.isFolded() && item.key === selected()) {
+        <ng-container [ngTemplateOutlet]="detail" />
+      }
+    }
+  </nav>
+  @if (!fold.isNarrow()) {
+    <ng-container [ngTemplateOutlet]="detail" />
+  }
+</div>
+<p class="next">
+  <a
+    class="button"
+    [class.quiet]="!isComplete()"
+    [routerLink]="['/licitacion', bid().opportunity.id, 'presentar']"
+    >{{ words.irPresentar }}</a
+  >
+</p>
+
+<ng-template #detail>
+  <section class="light">
+    @switch (selected()) {
+      @case ('letter') {
+        <h2>{{ words.cartaTitulo }}</h2>
+        <p class="help">{{ words.cartaAyuda2 }}</p>
+        <dl>
+          @for (field of fields(); track field.name) {
+            <div>
+              <dt>{{ field.name }}</dt>
+              <dd [class.not_met]="!field.value">{{ field.value || words.sinDato }}</dd>
+              <dd class="muted">{{ field.source }}</dd>
+            </div>
+          }
+          @if (partners().length) {
+            <div>
+              <dt>
+                <label for="consortium">{{ words.nombreConsorcio }}</label>
+              </dt>
+              <dd>
+                <input
+                  #consortiumName
+                  id="consortium"
+                  maxlength="300"
+                  [value]="consortium()?.name ?? ''"
+                  (change)="setConsortium({ name: consortiumName.value.trim() })"
+                />
+              </dd>
+              <dd [class]="consortium()?.name ? 'muted' : 'not_met muted'">
+                {{ consortium()?.name ? words.aMano : words.sinDato }}
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <label for="representative">{{ words.representanteConsorcio }}</label>
+              </dt>
+              <dd>
+                <input
+                  #representative
+                  id="representative"
+                  maxlength="200"
+                  [value]="consortium()?.representative ?? ''"
+                  (change)="setConsortium({ representative: representative.value.trim() })"
+                />
+              </dd>
+              <dd [class]="consortium()?.representative ? 'muted' : 'not_met muted'">
+                {{ consortium()?.representative ? words.aMano : words.sinDato }}
+              </dd>
+            </div>
+          }
+          <div>
+            <dt>
+              <label for="policy">{{ words.numeroPoliza }}</label>
+            </dt>
+            <dd>
+              <input
+                #policy
+                id="policy"
+                [value]="bid().pursuit?.policyNumber ?? ''"
+                [placeholder]="words.polizaAyuda"
+                (change)="setPolicy(policy.value)"
+              />
+            </dd>
+            <dd [class]="bid().pursuit?.policyNumber ? 'muted' : 'not_met muted'">
+              {{ bid().pursuit?.policyNumber ? words.aMano : words.sinDato }}
+            </dd>
+          </div>
+        </dl>
+        @if (isDoubting()) {
+          <p class="unknown" role="alert">{{ risk }}</p>
+        }
+        <div class="actions">
+          <a class="button" [href]="letterUrl()" download>{{ words.bajarWord }}</a>
+          <button type="button" class="button quiet" (click)="toggleSignature()">
+            {{ bid().pursuit?.isLetterSigned ? words.quitarFirma : words.marcarFirmada }}
+          </button>
+        </div>
+      }
+      @case ('price') {
+        <h2>{{ words.economica }}</h2>
+        <app-price-form />
+      }
+      @default {
+        <h2>{{ name() }}</h2>
+        <p class="help">{{ help() }}</p>
+        @if (letterUrl(); as url) {
+          <div class="actions">
+            <a class="button" [href]="url" download>{{
+              selected() === 'guarantee' ? words.solicitud : words.bajarWord
+            }}</a>
+          </div>
+        }
+      }
+    }
+
+    @for (file of files(); track file.id) {
+      <div class="file">
+        <div>
+          @if (file.hasFile) {
+            <a [href]="'/api/documents/' + file.id + '/file'" download>{{ file.name }}</a>
+          } @else {
+            {{ file.name }}
+          }
+          <p [class]="file.isExpired ? 'not_met' : 'muted'">{{ file.note }}</p>
+        </div>
+        @if (file.isOwn) {
+          <button type="button" class="link" (click)="store.deleteDocument(file.id)">
+            {{ texts.borrar }}
+          </button>
+        }
+      </div>
+    }
+    @if (members().length) {
+      <ul class="members">
+        @for (member of members(); track member.value) {
+          <li>
+            {{ member.name }}
+            <span [class]="member.isMissing ? 'not_met' : 'met'">{{
+              member.isMissing ? words.falta : words.listo
+            }}</span>
+          </li>
+        }
+      </ul>
+      <label class="status"
+        >{{ words.deQuien }}
+        <select #owner (change)="member.set(owner.value)">
+          @for (option of members(); track option.value) {
+            <option [value]="option.value" [selected]="option.value === member()">
+              {{ option.name }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+    <app-file-drop
+      [text]="files().length ? words.subirOtro : words.subir"
+      [hint]="dropHint()"
+      [busyText]="texts.leyendo"
+      [isBusy]="store.isSaving()"
+      (chosen)="store.upload($event[0], selected(), member())"
+    />
+    <label class="status"
+      >{{ words.estado }}
+      <select #status (change)="setStatus(status.value)">
+        <option value="" [selected]="!chosen()">{{ words.automatico }}</option>
+        @for (choice of choices(); track choice.value) {
+          <option [value]="choice.value" [selected]="chosen() === choice.value">
+            {{ choice.name }}
+          </option>
+        }
+      </select>
+    </label>
+  </section>
+</ng-template>

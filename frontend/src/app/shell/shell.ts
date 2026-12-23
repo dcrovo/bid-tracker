@@ -9,11 +9,13 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { filter, map, tap } from 'rxjs';
 import { Bids } from '../bids/bids';
+import { CompanyStore } from '../company/company.store';
 import { Session } from '../session/session';
 import { texts } from '../texts';
 import { hostWidth } from '../ui/host-width';
+import { isOffline } from './failed-navigation';
 
 const COMPANY_PATH = '/empresa';
 
@@ -21,12 +23,13 @@ const COMPANY_PATH = '/empresa';
 @Component({
   selector: 'app-shell',
   imports: [RouterLink, RouterOutlet],
-  providers: [Bids],
+  providers: [Bids, CompanyStore],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
 })
 export class Shell {
-  protected readonly texts = texts.nav;
+  protected readonly texts = texts;
+  protected readonly isOffline = isOffline;
   protected readonly companyPath = COMPANY_PATH;
   protected readonly places = [
     { path: '/hoy', name: texts.nav.hoy },
@@ -43,6 +46,7 @@ export class Shell {
   private readonly url = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
+      tap(() => isOffline.set(false)),
       map((event) => event.urlAfterRedirects),
     ),
     { initialValue: this.router.url },

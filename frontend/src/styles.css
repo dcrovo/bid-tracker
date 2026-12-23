@@ -39,6 +39,7 @@ h1 {
 
 button,
 input,
+textarea,
 select {
   font: inherit;
   color: inherit;
@@ -62,8 +63,9 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 120px;
   min-height: var(--control-height);
-  padding: 0 24px;
+  padding: 0 28px;
   border: 1px solid var(--color-action);
   border-radius: var(--pill);
   background: var(--color-action);
@@ -89,6 +91,46 @@ a {
   cursor: default;
 }
 
+/* A field with its name on top. */
+label:has(
+  > input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']),
+  > select,
+  > textarea
+) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+
+  > input,
+  > select,
+  > textarea {
+    width: 100%;
+    min-width: 0;
+    height: var(--field-height);
+    padding: 0 20px;
+    border: 1px solid var(--color-text-muted);
+    border-radius: var(--pill);
+    background: transparent;
+    font-size: var(--text-body);
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+
+  > textarea {
+    height: auto;
+    padding: 12px 20px;
+    border-radius: 24px;
+  }
+}
+
+option {
+  background: var(--color-background);
+}
+
 .link {
   min-height: 44px;
   padding: 0;
@@ -108,6 +150,19 @@ a {
 
 .muted {
   color: var(--color-text-muted);
+}
+
+/* How the company stands before something the terms ask for. */
+.met {
+  color: var(--color-complies);
+}
+
+.not_met {
+  color: var(--color-fails);
+}
+
+.unknown {
+  color: var(--color-review);
 }
 
 @media (prefers-reduced-motion: reduce) {

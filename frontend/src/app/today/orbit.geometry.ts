@@ -2,12 +2,12 @@
  * The orbit is a large circle on the left. The further a bid is from its edge, the
  * more days are left. Square roots give the coming days more room than the far ones.
  */
-export const HEIGHT = 590;
+export const HEIGHT = 510;
 const CENTER = { x: -420, y: HEIGHT / 2 };
 export const EDGE = 590;
 const FIRST_RADIUS = EDGE + 8;
 /** Room at the right for the name of the furthest bid. */
-const NAME_ROOM = 305;
+const NAME_ROOM = 350;
 export const HORIZON_DAYS = 30;
 
 export const CENTER_X = CENTER.x;

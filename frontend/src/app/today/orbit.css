@@ -4,7 +4,7 @@
 
 .sky {
   position: relative;
-  height: 590px;
+  height: 510px;
   overflow: hidden;
   border-top: 1px solid var(--color-line);
 }
@@ -26,7 +26,7 @@ svg {
 
 .date {
   position: absolute;
-  top: 216px;
+  top: 180px;
   left: var(--space-xl);
   color: var(--color-ink);
   font-size: var(--text-body);
@@ -61,7 +61,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 11px;
-  height: 48px;
+  height: 44px;
   padding: 0 var(--space-s) 0 0;
   border: 0;
   border-radius: 24px;
@@ -80,14 +80,18 @@ svg {
   display: grid;
   flex: none;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
 }
 
 .box i,
 li i {
   border: 2px solid var(--tone);
   border-radius: 50%;
+}
+
+:host {
+  --tone: var(--color-text);
 }
 
 .preparing {
@@ -98,13 +102,17 @@ li i {
   background: var(--tone);
 }
 
+.ready {
+  --tone: var(--color-complies);
+}
+
 .draft i {
   border-style: dashed;
 }
 
 .name {
-  max-width: 240px;
-  line-height: 1.3;
+  max-width: 285px;
+  line-height: 1.2;
 }
 
 .name > * {
@@ -117,10 +125,6 @@ li i {
 .name b {
   font-size: var(--text-body);
   font-weight: 600;
-}
-
-.name .work {
-  display: none;
 }
 
 small {
@@ -138,9 +142,13 @@ small {
 }
 
 .bid[aria-pressed='true'] {
-  --tone: var(--color-ink);
   background: var(--color-paper);
   color: var(--color-ink);
+}
+
+/* The others keep the colour of their state. */
+.bid[aria-pressed='true']:not(.preparing, .past) {
+  --tone: var(--color-ink);
 }
 
 .bid[aria-pressed='true'] small {
@@ -176,23 +184,23 @@ input {
 }
 
 ul {
+  position: absolute;
+  right: var(--space-xl);
+  bottom: 12px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 22px;
   margin: 0;
   padding: 0;
+  color: var(--color-text-muted);
+  font-size: 16px;
   list-style: none;
 }
 
 li {
-  --tone: var(--color-text);
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-}
-
-li.preparing {
-  --tone: var(--color-bronze);
 }
 
 li i {
@@ -200,95 +208,9 @@ li i {
   height: 12px;
 }
 
-section {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1.3fr;
-  gap: var(--space-m) var(--space-xl);
-  align-items: center;
-  padding: var(--space-l) var(--space-xl);
-}
-
-h2 {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: var(--text-subheading);
-  font-weight: 600;
-  line-height: 1.25;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-section .muted {
-  margin-top: 5px;
-  font-size: 16px;
-}
-
-.value {
-  font-size: var(--text-figure);
-  font-weight: 500;
-  letter-spacing: -0.027em;
-  line-height: 1.1;
-}
-
-.warning {
-  margin-top: var(--space-xs);
-  color: var(--color-review);
-}
-
-.step {
-  font-size: var(--text-body);
-  font-weight: 500;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-xs) var(--space-s);
-  margin-top: var(--space-s);
-}
-
-.actions a {
-  padding: 10px;
-  font-weight: 600;
-}
-
-/* On narrow screens the same bids read as a list, from the nearest to the furthest. */
-@media (max-width: 900px) {
-  .sky {
-    height: auto;
-    padding: var(--space-s) 0;
-    border: 0;
-  }
-
-  svg,
-  .date,
-  .band-name,
-  .controls {
-    display: none;
-  }
-
-  .bid {
-    position: static;
-    width: 100%;
-    height: auto;
-    min-height: 60px;
-    padding: 6px var(--space-m) 6px var(--space-xs);
-    border-radius: 0;
-  }
-
-  .name {
-    flex: 1;
-    min-width: 0;
-    max-width: none;
-  }
-
-  .name .work {
-    display: block;
-  }
-
-  section {
-    grid-template-columns: 1fr;
-    scroll-margin-bottom: 90px;
-  }
+/* On a low screen the chosen bid stays in view. */
+app-bid-card {
+  display: block;
+  position: sticky;
+  bottom: 0;
 }

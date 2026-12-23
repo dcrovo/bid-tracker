@@ -1,0 +1,147 @@
+<form (ngSubmit)="save()">
+  <h2>{{ requirement() ? words.corregirTitulo : words.agregar }}</h2>
+  <div class="fields">
+    <label>
+      {{ words.tipo }}
+      <select
+        name="kind"
+        [disabled]="!!requirement()"
+        [ngModel]="draft().kind"
+        (ngModelChange)="set({ kind: $event })"
+      >
+        @for (kind of kinds; track kind.value) {
+          <option [value]="kind.value">{{ kind.name }}</option>
+        }
+      </select>
+    </label>
+    @switch (draft().kind) {
+      @case ('financial') {
+        <label>
+          {{ words.tipoIndicador }}
+          <select
+            name="indicator"
+            [ngModel]="draft().indicator"
+            (ngModelChange)="set({ indicator: $event })"
+          >
+            @for (indicator of indicators; track indicator.value) {
+              <option [value]="indicator.value">{{ indicator.name }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          {{ words.limite }}
+          <input
+            name="limit"
+            type="number"
+            step="any"
+            [ngModel]="draft().limit"
+            (ngModelChange)="set({ limit: $event ?? '' })"
+          />
+        </label>
+      }
+      @case ('experience') {
+        <label>
+          {{ words.presupuestoSmmlv }}
+          <input
+            name="budget"
+            type="number"
+            step="any"
+            min="0"
+            [ngModel]="draft().budgetSmmlv"
+            (ngModelChange)="set({ budgetSmmlv: $event ?? '' })"
+          />
+        </label>
+        <label>
+          {{ words.porcentaje }}
+          <input
+            name="percentage"
+            type="number"
+            min="1"
+            [ngModel]="draft().percentage"
+            (ngModelChange)="set({ percentage: $event })"
+          />
+        </label>
+        <label>
+          {{ words.maxContratos }}
+          <input
+            name="contracts"
+            type="number"
+            min="1"
+            [ngModel]="draft().maxContracts"
+            (ngModelChange)="set({ maxContracts: $event })"
+          />
+        </label>
+        <label>
+          {{ words.codigos }}
+          <input name="codes" [ngModel]="draft().codes" (ngModelChange)="set({ codes: $event })" />
+        </label>
+      }
+      @default {
+        <label>
+          {{ words.formRequisito }}
+          <input
+            name="description"
+            [ngModel]="draft().description"
+            (ngModelChange)="set({ description: $event })"
+          />
+        </label>
+        <label class="wide">
+          {{ words.formNota }}
+          <input name="note" [ngModel]="draft().note" (ngModelChange)="set({ note: $event })" />
+        </label>
+      }
+    }
+    <label>
+      {{ words.documento }}
+      <select
+        name="document"
+        [ngModel]="draft().document"
+        (ngModelChange)="set({ document: $event })"
+      >
+        <option value="">{{ words.ninguno }}</option>
+        @for (name of sources(); track name) {
+          <option [value]="name">{{ name }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      {{ words.formPagina }}
+      <input
+        name="page"
+        type="number"
+        min="1"
+        [ngModel]="draft().page"
+        (ngModelChange)="set({ page: $event })"
+      />
+    </label>
+    <label class="wide">
+      {{ words.frase }}
+      <input
+        name="quote"
+        [placeholder]="words.fraseAyuda"
+        [ngModel]="draft().quote"
+        (ngModelChange)="set({ quote: $event })"
+      />
+    </label>
+  </div>
+  @if (draft().kind === 'other') {
+    <fieldset>
+      <legend>{{ words.formCumplimos }}</legend>
+      @for (answer of answers; track answer.tone) {
+        <button
+          type="button"
+          [class]="'answer ' + answer.tone"
+          [attr.aria-pressed]="draft().isMet === answer.value"
+          (click)="set({ isMet: answer.value })"
+        >
+          {{ answer.name }}
+        </button>
+      }
+    </fieldset>
+  }
+  <div class="actions">
+    <button type="submit" class="button">{{ words.guardar }}</button>
+    <button type="button" class="link" (click)="closed.emit()">{{ words.cancelar }}</button>
+  </div>
+  <p class="problem" role="alert">{{ message() }}</p>
+</form>

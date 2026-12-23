@@ -1,53 +1,33 @@
-import {
-  Component,
-  ElementRef,
-  computed,
-  input,
-  linkedSignal,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { dayOf, inMillions, pesos, placeOf, readable, workOf } from '../bids/bid-text';
-import { Decision, Match, Stage } from '../bids/bid.model';
+import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { inMillions, shortNameOf } from '../bids/bid-text';
+import { Match, isInProgress } from '../bids/bid.model';
+import { DAY_MS, dayOf, deadlineOf } from '../bids/dates';
 import { counted, fill, texts } from '../texts';
 import { hostWidth } from '../ui/host-width';
 import { CENTER_X, CENTER_Y, EDGE, HEIGHT, crossing, radiusOf, sizeOf } from './orbit.geometry';
+import { BidCard } from './bid-card';
 import { BANDS, daysLeft } from './selection';
 
-const DAY_MS = 86_400_000;
 const MAX_DAYS_AHEAD = 28;
-const FIRST_ROW = 40;
-const ROW_HEIGHT = 53;
-const MARK_BOX = 48;
+const FIRST_ROW = 34;
+const ROW_HEIGHT = 43;
+const MARK_BOX = 44;
 const ZONE = 'America/Bogota';
-
-const NEXT_STEP: Record<Stage, string> = {
-  offers: texts.tareas.decidir,
-  interest: texts.orbita.sigInteres,
-  interest_closed: texts.mercado.soloInteres,
-  draft: texts.orbita.sigBorrador,
-  unpublished: texts.orbita.sinPublicar,
-  unknown: texts.orbita.faseDesconocida,
-};
 
 /** The bids of the day around a circle: the closer to its edge, the fewer days are left. */
 @Component({
   selector: 'app-orbit',
+  imports: [BidCard],
   templateUrl: './orbit.html',
   styleUrl: './orbit.css',
 })
 export class Orbit {
   readonly bids = input.required<Match[]>();
   readonly now = input.required<Date>();
-  readonly decided = output<{ bid: Match; decision: Decision | null }>();
+  /** A decision taken back. */
+  readonly forgotten = output<Match>();
 
   protected readonly texts = texts;
-  protected readonly fill = fill;
-  protected readonly pesos = pesos;
-  protected readonly readable = readable;
-  protected readonly workOf = workOf;
-  protected readonly nextStep = NEXT_STEP;
   protected readonly maxDaysAhead = MAX_DAYS_AHEAD;
   protected readonly circle = { x: CENTER_X, y: CENTER_Y, edge: EDGE, height: HEIGHT };
 
@@ -76,24 +56,23 @@ export class Orbit {
 
   protected readonly marks = computed(() =>
     this.bids().map((bid, index) => {
-      const { opportunity, decision } = bid;
+      const { opportunity } = bid;
       const days = daysLeft(bid, this.day());
       const top = FIRST_ROW + index * ROW_HEIGHT;
-      const date = dayOf(opportunity.deadline);
       return {
         bid,
         top,
         left: crossing(days, top + MARK_BOX / 2, this.width()) - MARK_BOX / 2,
         size: sizeOf(opportunity.estimatedValue),
         isPast: days < 0,
-        isPreparing: decision === 'interested',
+        isPreparing: isInProgress(bid),
+        isReady: bid.pursuit?.stage === 'ready',
         isDraft: opportunity.stage === 'draft',
-        place: placeOf(opportunity),
-        work: workOf(opportunity),
+        name: shortNameOf(opportunity),
         facts:
           days < 0
-            ? fill(texts.orbita.vencio, { date })
-            : `${date}, ${inMillions(opportunity.estimatedValue)}`,
+            ? fill(texts.orbita.vencio, { date: dayOf(opportunity.deadline) })
+            : `${deadlineOf(opportunity.deadline, this.now())}, ${inMillions(opportunity.estimatedValue)}`,
       };
     }),
   );
@@ -113,17 +92,4 @@ export class Orbit {
   protected readonly selected = computed(() =>
     this.bids().find((bid) => bid.opportunity.id === this.selectedId()),
   );
-
-  private readonly details = viewChild<ElementRef<HTMLElement>>('details');
-
-  /** The details may be below the screen, above all on phones. */
-  protected select(id: string): void {
-    this.selectedId.set(id);
-    this.details()?.nativeElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
-
-  protected deadline({ stage, deadline }: Match['opportunity']): string {
-    const text = stage === 'draft' ? texts.orbita.observaciones : texts.orbita.cierra;
-    return fill(text, { date: dayOf(deadline) });
-  }
 }

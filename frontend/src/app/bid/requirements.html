@@ -1,0 +1,134 @@
+<app-bid-heading />
+<p class="left">{{ timeLeft() }}</p>
+<ol class="line">
+  @for (mark of marks(); track mark.when) {
+    <li [class.end]="$first || $last">
+      @if (mark.screen && mark.key !== 'register_interest') {
+        <a [routerLink]="['/licitacion', bid().opportunity.id, mark.screen]">{{ mark.when }}</a>
+      } @else {
+        <b>{{ mark.when }}</b>
+      }
+      @if (mark.key === 'register_interest') {
+        <button type="button" class="link" (click)="finish(mark.key)">{{ words.hecho }}</button>
+      } @else {
+        <span>{{ mark.what }}</span>
+      }
+    </li>
+  }
+</ol>
+
+<div class="panels">
+  <section class="list">
+    @if (lines().length) {
+      <h2>{{ summary() }}</h2>
+      @for (line of lines(); track $index) {
+        <button
+          type="button"
+          class="row"
+          [attr.aria-pressed]="$index === selected() && isRowOpen()"
+          #row
+          (click)="open($index, row)"
+        >
+          <i [class]="line.tone"></i>
+          <span>{{ line.name }}</span>
+          <span [class]="line.tone">{{ line.status }}</span>
+        </button>
+        @if (fold.isNarrow() && $index === selected() && isRowOpen()) {
+          <ng-container [ngTemplateOutlet]="detail" />
+        }
+      }
+    } @else {
+      <p class="empty">{{ words.sinRequisitos }}</p>
+    }
+    <button type="button" class="link add" (click)="editing.set('new')">{{ words.agregar }}</button>
+  </section>
+
+  @if (!fold.isNarrow() || !lines().length || editing() === 'new') {
+    <ng-container [ngTemplateOutlet]="detail" />
+  }
+</div>
+<app-bid-partners />
+@if (lines().length) {
+  <app-secop-files />
+}
+
+<ng-template #detail>
+  <section class="light detail" aria-live="polite">
+    @if (editing()) {
+      <app-requirement-form
+        [requirement]="editing() === 'current' ? current().requirement : null"
+        [documents]="store.details()?.documents ?? []"
+        (saved)="save($event)"
+        (closed)="editing.set(null)"
+      />
+    } @else if (current(); as finding) {
+      @if (finding.requirement.source; as source) {
+        <p class="source">
+          <span>{{ source.document }}</span><b>{{
+            words.pagina.replace('{page}', '' + source.page)
+          }}</b>
+        </p>
+        <p class="quote">
+          <mark>{{ source.quote }}</mark>
+        </p>
+      } @else {
+        <p class="source">{{ words.aMano }}</p>
+        <p class="quote">{{ finding.text.name }}</p>
+      }
+      @if (finding.text.need) {
+        <div class="figures">
+          <div>
+            <small>{{ words.piden }}</small><b>{{ finding.text.need }}</b>
+          </div>
+          <div>
+            <small>{{ company }}</small><b [class]="finding.text.tone">{{ finding.text.have }}</b>
+          </div>
+        </div>
+      }
+      @if (finding.requirement.isTyped && finding.requirement.source) {
+        <p class="typed unknown">
+          {{ words.aMano }}
+          @if (finding.asRead; as asRead) {
+            <br />{{ finding.readText }}
+            <button type="button" class="link" (click)="save(asRead)">
+              {{ words.usarPliego }}
+            </button>
+          }
+        </p>
+      }
+      @if (finding.text.bar; as bar) {
+        <div class="bar" aria-hidden="true">
+          <i [class]="finding.text.tone" [style.width.%]="bar.width"></i>
+          <i class="tick" [style.left.%]="bar.tick"></i>
+        </div>
+      }
+      <p class="explanation">{{ finding.explanation }}</p>
+      @if (finding.requirement.kind === 'other' && finding.requirement.note) {
+        <p class="explanation">{{ finding.requirement.note }}</p>
+      }
+      <div class="actions">
+        @if (finding.requirement.kind === 'other' && finding.outcome === 'unknown') {
+          <button type="button" class="button" (click)="judge(true)">
+            {{ words.siCumplimos }}
+          </button>
+          <button type="button" class="button quiet" (click)="judge(false)">
+            {{ words.noCumplimos }}
+          </button>
+          <button type="button" class="link" (click)="editing.set('current')">
+            {{ words.corregir }}
+          </button>
+        } @else {
+          <button type="button" class="button" (click)="editing.set('current')">
+            {{ words.corregir }}
+          </button>
+        }
+        @if (finding.outcome === 'unknown') {
+          <a [href]="questionUrl()" download>{{ words.observacion }}</a>
+        }
+        <button type="button" class="link" (click)="remove()">{{ words.quitarRequisito }}</button>
+      </div>
+    } @else {
+      <app-secop-files class="alone" />
+    }
+  </section>
+</ng-template>

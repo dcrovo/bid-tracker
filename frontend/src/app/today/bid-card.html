@@ -1,0 +1,34 @@
+<section class="light" [attr.aria-label]="texts.orbita.elegida">
+  <div class="what">
+    <h2>{{ workOf(bid().opportunity) }}</h2>
+    <p class="muted">
+      {{ entityName(bid().opportunity.entity) }}, {{ bid().opportunity.department }}
+    </p>
+  </div>
+  <div>
+    <p class="value">{{ pesos(bid().opportunity.estimatedValue) }}</p>
+    <p class="muted">{{ deadline() }}</p>
+    @if (bid().opportunity.valueWarning; as warning) {
+      <p class="warning">{{ warning }}</p>
+    }
+  </div>
+  <div>
+    @if (task(); as task) {
+      <p class="step">{{ task.why || task.title }}</p>
+      <div class="actions">
+        @if (isInProgress(bid())) {
+          <a class="button" [routerLink]="['/licitacion', bid().opportunity.id, task.screen]">
+            {{ texts.orbita.verFalta }}
+          </a>
+          <button type="button" class="link" (click)="forgotten.emit()">
+            {{ texts.decidir.deshacer }}
+          </button>
+        } @else {
+          <a class="button" [routerLink]="['/licitacion', bid().opportunity.id, 'decidir']">
+            {{ texts.orbita.decidir }}
+          </a>
+        }
+      </div>
+    }
+  </div>
+</section>

@@ -1,0 +1,64 @@
+:host {
+  display: block;
+  min-width: 0;
+  font-size: var(--text-body);
+}
+
+h2 {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+form {
+  display: grid;
+  gap: var(--space-s);
+  margin-top: var(--space-m);
+}
+
+ul {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  min-height: 52px;
+  padding: 8px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+li b {
+  font-weight: 600;
+}
+
+li p,
+small {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.button {
+  justify-self: start;
+  margin-top: var(--space-s);
+}
+
+form .button {
+  margin-top: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s) var(--space-m);
+}

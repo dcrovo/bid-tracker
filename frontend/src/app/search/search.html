@@ -1,0 +1,122 @@
+<div class="sentence">
+  <h1>
+    {{ words.obras }}
+    <select
+      #phase
+      [attr.aria-label]="words.fase"
+      [value]="filters().phase"
+      (change)="set({ phase: phase.value })"
+    >
+      @for (option of phases; track option.value) {
+        <option [value]="option.value">{{ option.name }}</option>
+      }
+    </select>
+    en
+    <select
+      #place
+      [attr.aria-label]="words.departamento"
+      [value]="filters().department"
+      (change)="set({ department: place.value })"
+    >
+      <option value="">{{ everywhere() }}</option>
+      @for (name of departments(); track name) {
+        <option [value]="name">{{ name }}</option>
+      }
+    </select>
+    {{ filters().maxValue ? words.deHasta : words.de }}
+    <select
+      #limit
+      [attr.aria-label]="words.valorMaximo"
+      (change)="set({ maxValue: +limit.value || null })"
+    >
+      <option value="">{{ words.cualquierValor }}</option>
+      @for (option of limits; track option.value) {
+        <option [value]="option.value">{{ option.name }}</option>
+      }</select
+    >.
+    {{ words.ver }}
+    <select
+      #scope
+      [attr.aria-label]="words.alcance"
+      (change)="set({ onlyPreferred: !scope.value })"
+    >
+      <option value="">{{ words.soloPreferidas }}</option>
+      <option value="all">{{ words.todoSector }}</option>
+    </select>
+  </h1>
+  <div class="tools">
+    <input
+      #text
+      type="search"
+      [attr.aria-label]="words.buscarPalabra"
+      [placeholder]="words.palabra"
+      (input)="set({ words: text.value })"
+    />
+    <button
+      type="button"
+      class="button"
+      [class.quiet]="!alert()"
+      [attr.aria-pressed]="!!alert()"
+      (click)="toggleAlert()"
+    >
+      {{ alert() ? words.avisoActivo : words.avisar }}
+    </button>
+    <p class="muted">{{ words.actualiza }}</p>
+  </div>
+  <p class="problem" role="alert">{{ problem() }}</p>
+</div>
+
+@if (bids.data.hasValue()) {
+  <div class="results">
+    <h2 aria-live="polite">{{ count() }}</h2>
+    @if (rows().length) {
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ words.colObra }}</th>
+            <th scope="col">{{ words.colMunicipio }}</th>
+            <th scope="col" class="amount">{{ words.colPresupuesto }}</th>
+            <th scope="col">{{ words.colFecha }}</th>
+            <th scope="col">{{ words.colProponentes }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.id) {
+            <tr>
+              <td class="work">{{ row.work }}</td>
+              <td>
+                {{ row.place }}<br /><small>{{ row.department }}</small>
+              </td>
+              <td class="amount">{{ row.value }}</td>
+              <td>
+                {{ row.date }}<br /><small>{{ row.dateKind }}</small>
+              </td>
+              <td class="bidders" [attr.data-name]="words.colProponentes">{{ row.bidders }}</td>
+              <td class="go">
+                <a
+                  [routerLink]="[
+                    '/licitacion',
+                    row.id,
+                    row.isInProgress ? 'requisitos' : 'decidir',
+                  ]"
+                  >{{ row.isInProgress ? words.enCurso : words.decidir }}</a
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (more(); as more) {
+        <button type="button" class="button quiet" (click)="showMore()">{{ more }}</button>
+      }
+    } @else {
+      <p class="muted">{{ words.ninguna }}</p>
+    }
+  </div>
+  <p class="note muted">{{ words.nota }} {{ words.soloMias }}</p>
+} @else if (!bids.data.error()) {
+  <img class="loader" src="loader.svg" alt="" width="96" height="96" />
+} @else {
+  <p class="results">{{ texts.general.sinConexion }}</p>
+}

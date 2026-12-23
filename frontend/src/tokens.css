@@ -17,6 +17,9 @@
   /* Text on bronze areas and on the pill of the switcher, in both themes. */
   --color-ink: #16181a;
   --color-paper: #dad6ce;
+  /* Lighter areas inside the light panels. */
+  --color-raised: #e7e4dd;
+  --color-pale: #e9e7e2;
 
   --text-small: 15px;
   --text-body: 17px;

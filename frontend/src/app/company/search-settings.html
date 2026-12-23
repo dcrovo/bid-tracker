@@ -1,0 +1,62 @@
+<h2>{{ words.buscamos }}</h2>
+<p class="muted">{{ words.buscamosTexto }}</p>
+@if (settings(); as current) {
+  <form (submit)="save($event)">
+    @for (group of groups(); track group.name) {
+      <fieldset>
+        <legend>{{ group.title }}</legend>
+        @for (option of group.options; track option.value) {
+          <label class="chip">
+            <input
+              type="checkbox"
+              [name]="group.name"
+              [value]="option.value"
+              [checked]="option.isChosen"
+            />
+            {{ option.value }}
+          </label>
+        }
+        @if (group.name === 'departments') {
+          <p class="muted">{{ words.todosDepartamentos }}</p>
+        }
+      </fieldset>
+    }
+    <div class="fields">
+      <label
+        >{{ words.palabras }}. {{ words.separadas }}
+        <textarea name="keywords" rows="3">{{ current.keywords.join(', ') }}</textarea>
+      </label>
+      <label
+        >{{ words.excluidas }}. {{ words.separadas }}
+        <textarea name="excludedKeywords" rows="3">{{
+          current.excludedKeywords.join(', ')
+        }}</textarea>
+      </label>
+      <label
+        >{{ words.minimo }}
+        <input
+          type="number"
+          min="0"
+          step="any"
+          name="minValue"
+          [value]="inMillions(current.minValue)"
+        />
+      </label>
+      <label
+        >{{ words.maximo }}
+        <input
+          type="number"
+          min="0"
+          step="any"
+          name="maxValue"
+          [value]="inMillions(current.maxValue)"
+        />
+      </label>
+    </div>
+    <div class="actions">
+      <button type="submit" class="button">{{ words.guardarBusqueda }}</button>
+      <span aria-live="polite">{{ message() }}</span>
+      <span class="problem" role="alert">{{ problem() }}</span>
+    </div>
+  </form>
+}

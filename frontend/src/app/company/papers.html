@@ -1,0 +1,68 @@
+<header>
+  <div>
+    <h2>{{ words.documentos }}</h2>
+    <p class="muted">{{ words.documentosTexto }}</p>
+  </div>
+  <button
+    type="button"
+    class="button quiet"
+    [attr.aria-expanded]="isAdding()"
+    (click)="isAdding.set(!isAdding())"
+  >
+    {{ isAdding() ? words.cancelar : words.agregarDocumento }}
+  </button>
+</header>
+@if (isAdding()) {
+  <div class="new">
+    <label
+      >{{ words.tipoDocumento }}
+      <select #type (change)="kind.set($any(type.value))">
+        @for (option of kinds; track option.value) {
+          <option [value]="option.value" [selected]="option.value === kind()">
+            {{ option.name }}
+          </option>
+        }
+      </select>
+    </label>
+    <label>{{ words.fechaVence }} <input #expires type="date" /></label>
+    <p class="muted">{{ dateHelp() }}</p>
+    <app-file-drop
+      [text]="words.archivo"
+      [busyText]="words.guardando"
+      [isBusy]="company.isBusy()"
+      (chosen)="add($event, expires.value)"
+    />
+  </div>
+}
+@for (row of rows(); track row.id) {
+  <div class="paper">
+    <div>
+      <b>{{ row.name }}</b>
+      <p [class]="row.tone">{{ row.status }}</p>
+      <p class="file">
+        @if (row.hasFile) {
+          <a [href]="'/api/documents/' + row.id + '/file'" download>{{ row.file }}</a>
+        } @else {
+          {{ row.file }}
+        }
+      </p>
+    </div>
+    <div class="time" aria-hidden="true">
+      <i [class]="row.tone" [style.width.%]="row.width"></i>
+      <i class="today" [style.left.%]="todayAt"></i>
+    </div>
+    <button type="button" [attr.aria-label]="row.label" (click)="remove(row.id, row.name)">
+      <svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 3l10 10M13 3L3 13" /></svg>
+    </button>
+  </div>
+} @empty {
+  @if (!isAdding()) {
+    <p class="empty">{{ words.sinDocumentos }}</p>
+  }
+}
+@if (deleting(); as deleted) {
+  <p class="undo" aria-live="polite">
+    {{ deletedText(deleted.name) }}
+    <button type="button" class="link" (click)="undo()">{{ words.deshacer }}</button>
+  </p>
+}

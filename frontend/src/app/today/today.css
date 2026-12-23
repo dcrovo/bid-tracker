@@ -1,3 +1,7 @@
+:host {
+  display: block;
+}
+
 header {
   display: flex;
   flex-wrap: wrap;
@@ -31,4 +35,45 @@ header p {
 .loader {
   display: block;
   margin: 120px auto;
+}
+
+.date {
+  display: none;
+}
+
+/* On phones the day starts with a sun, and the views are below it. */
+@media (max-width: 900px) {
+  header {
+    padding: 0 0 var(--space-m);
+  }
+
+  .sun {
+    width: 100%;
+    padding: 26px var(--space-xl) 62px;
+    background: radial-gradient(
+      140vw 560px at 50% calc(100% - 560px),
+      var(--color-bronze) 99.8%,
+      transparent
+    );
+    color: var(--color-ink);
+  }
+
+  .sun .muted {
+    color: inherit;
+    font-size: 16px;
+  }
+
+  .date {
+    display: block;
+    font-weight: 600;
+  }
+
+  .date::first-letter {
+    text-transform: uppercase;
+  }
+
+  header app-view-switch {
+    max-width: calc(100% - 2 * var(--space-xl));
+    margin: 0 auto;
+  }
 }

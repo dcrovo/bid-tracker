@@ -35,6 +35,18 @@
       <button type="button" class="link" (click)="invitation.set(null)">
         {{ texts.tengoCuenta }}
       </button>
+    } @else if (isForgotten()) {
+      <form (submit)="$event.preventDefault(); sendLink(account.value)">
+        <h1>{{ texts.olvide }}</h1>
+        <p class="help">{{ texts.olvideTexto }}</p>
+        <label for="account">{{ texts.correo }}</label>
+        <input #account id="account" type="email" autocomplete="username" required />
+        <button class="button" [disabled]="isSending()">{{ texts.olvideEnviar }}</button>
+      </form>
+      <p class="explanation" aria-live="polite">{{ isSent() ? texts.olvideEnviado : '' }}</p>
+      <button type="button" class="link" (click)="isForgotten.set(false); problem.set('')">
+        {{ texts.volver }}
+      </button>
     } @else if (isReady()) {
       <form (submit)="signIn($event, email.value, password.value)">
         <h1>{{ texts.titulo }}</h1>
@@ -44,11 +56,14 @@
         <input #password id="password" type="password" autocomplete="current-password" required />
         <button class="button" [disabled]="isSending()">{{ texts.boton }}</button>
       </form>
+      <button type="button" class="link" (click)="isForgotten.set(true); problem.set('')">
+        {{ texts.olvide }}
+      </button>
       <button type="button" class="link" (click)="isExplaining.set(true)">
         {{ texts.tengoInvitacion }}
       </button>
       <p class="explanation" aria-live="polite">
-        {{ isExplaining() ? texts.dondeInvitacion : '' }}
+        {{ isExplaining() ? texts.abrirInvitacion : '' }}
       </p>
     }
     <p class="problem" role="alert">{{ problem() }}</p>

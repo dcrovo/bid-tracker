@@ -3,10 +3,10 @@
     <path class="fill" d="M0 0H1440V106Q720 52 0 106Z" />
     <path class="edge" d="M0 106Q720 52 1440 106" />
   </svg>
-  <a class="logo" routerLink="/hoy" [attr.aria-label]="texts.inicio">
+  <a class="logo" routerLink="/hoy" [attr.aria-label]="texts.general.logo">
     <img src="logo.svg" alt="" width="128" height="46" />
   </a>
-  <nav [attr.aria-label]="texts.principal">
+  <nav [attr.aria-label]="texts.general.menuPrincipal">
     @for (place of places; track place.path) {
       <a
         [routerLink]="place.path"
@@ -24,7 +24,7 @@
       [class.current]="current() === companyPath"
       [attr.aria-current]="current() === companyPath ? 'page' : null"
     >
-      {{ user.companyName }}
+      <span class="name">{{ user.companyName }}</span>
       <span #stop class="initial" [attr.data-path]="companyPath" aria-hidden="true">
         {{ user.email[0].toUpperCase() }}
       </span>
@@ -35,5 +35,8 @@
   }
 </header>
 <main>
+  @if (isOffline()) {
+    <p class="problem" role="alert">{{ texts.general.sinConexion }}</p>
+  }
   <router-outlet />
 </main>

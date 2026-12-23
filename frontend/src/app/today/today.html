@@ -1,35 +1,54 @@
 <header>
-  <div>
+  <div class="sun">
+    <p class="date">{{ date() }}</p>
     <h1>{{ texts.hoy.titulo }}</h1>
     @if (bids.data.hasValue()) {
-      <p class="muted">{{ next() }}</p>
+      <p class="muted">{{ next() }} {{ news() }}</p>
     }
   </div>
   <app-view-switch #views />
 </header>
 
-@if (bids.data.error()) {
-  <p class="notice">
-    {{ texts.comun.sinConexion }}
-    <button type="button" class="link" (click)="bids.data.reload()">
-      {{ texts.comun.reintentar }}
-    </button>
-  </p>
-} @else if (bids.data.hasValue()) {
+@if (bids.problem(); as problem) {
+  <p class="notice problem" role="alert">{{ problem }}</p>
+}
+@if (bids.data.hasValue()) {
   @switch (views.view()) {
     @case ('orbita') {
-      <app-orbit
-        class="view"
-        [bids]="shown()"
-        [now]="now()"
-        (decided)="bids.decide($event.bid, $event.decision)"
-      />
-      <p class="notice muted">{{ rest() }}</p>
+      @if (isNarrow()) {
+        <app-orbit-list
+          class="view"
+          [bids]="shown()"
+          [now]="now()"
+          (forgotten)="move({ bid: $event, stage: null })"
+        />
+      } @else {
+        <app-orbit
+          class="view"
+          [bids]="shown()"
+          [now]="now()"
+          (forgotten)="move({ bid: $event, stage: null })"
+        />
+      }
     }
-    @default {
-      <app-pending class="view" />
+    @case ('agenda') {
+      <app-agenda class="view" [bids]="shown()" [now]="now()" (done)="finish($event)" />
+    }
+    @case ('programa') {
+      <app-schedule class="view" [bids]="shown()" [now]="now()" (done)="finish($event)" />
+    }
+    @case ('etapas') {
+      <app-stages class="view" [bids]="shown()" [now]="now()" (moved)="move($event)" />
     }
   }
+  <p class="notice muted">{{ rest() }}</p>
+} @else if (bids.data.error()) {
+  <p class="notice">
+    {{ texts.general.sinConexion }}
+    <button type="button" class="link" (click)="bids.data.reload()">
+      {{ texts.general.reintentar }}
+    </button>
+  </p>
 } @else {
   <img class="loader" src="loader.svg" alt="" width="96" height="96" />
 }

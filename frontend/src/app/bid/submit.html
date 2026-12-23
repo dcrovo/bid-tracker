@@ -1,0 +1,232 @@
+@if (!isDecided()) {
+  <div class="undecided">
+    <p>{{ words.noDecidida }}</p>
+    <a class="button" [routerLink]="['/licitacion', bid().opportunity.id, 'decidir']">{{
+      words.irDecidir
+    }}</a>
+  </div>
+} @else {
+  @let current = bid().opportunity;
+  <div class="panels">
+    <section class="bronze">
+      @if (others().length > 1) {
+        <nav>
+          @for (other of others(); track other.id) {
+            <a
+              [routerLink]="['/licitacion', other.id, 'presentar']"
+              [class.current]="other.id === current.id"
+              >{{ other.name }}</a
+            >
+          }
+        </nav>
+      }
+      <h1>{{ shortNameOf(current) }}</h1>
+      <p>{{ workOf(current) }}</p>
+      <p>{{ entityName(current.entity) }}. {{ pesos(current.estimatedValue) }}</p>
+      <div class="time">
+        <p>{{ closing() }}</p>
+        <b>{{ timeLeft() }}</b>
+        <p>{{ words.unDiaAntes }}</p>
+      </div>
+      <svg viewBox="0 0 300 300" role="img" [attr.aria-label]="progress()">
+        <circle class="path" cx="150" cy="150" r="104" />
+        @if (step()) {
+          <circle
+            class="done"
+            cx="150"
+            cy="150"
+            r="104"
+            [attr.stroke-dasharray]="ring()"
+            transform="rotate(-90 150 150)"
+          />
+        }
+        <text x="150" y="170" text-anchor="middle">{{ step() }}/5</text>
+      </svg>
+    </section>
+    <section class="steps">
+      <ol>
+        @for (name of steps; track name) {
+          <li
+            [class.past]="$index < step()"
+            [class.now]="$index === step()"
+            [class.skipped]="$index === 0 && step() > 0 && missing().length"
+          >
+            <span class="number" aria-hidden="true">
+              @if ($index === 0 && step() > 0 && missing().length) {
+                !
+              } @else if ($index < step()) {
+                <svg viewBox="0 0 20 20" width="20" height="20"><path d="M4 10.5l4 4 8-9" /></svg>
+              } @else {
+                {{ $index + 1 }}
+              }
+            </span>
+            <div>
+              <h2>{{ name }}</h2>
+              @if ($index === 0 && step() > 0 && missing().length) {
+                <p class="unknown">
+                  {{ missingText() }}.
+                  <a [routerLink]="['/licitacion', current.id, 'documentos']">{{
+                    words.irPreparar
+                  }}</a>
+                </p>
+              }
+              @if ($index === step() && $index !== 1 && apart().length) {
+                <p class="unknown">{{ words.aparte }}</p>
+                <ul class="unknown">
+                  @for (name of apart(); track name) {
+                    <li>{{ name }}</li>
+                  }
+                </ul>
+              }
+              @if ($index === step()) {
+                @switch ($index) {
+                  @case (0) {
+                    <p>{{ words.p1Texto }}</p>
+                    @if (missing().length) {
+                      <p class="missing unknown">{{ missingText() }}</p>
+                      <ul class="missing-list">
+                        @for (item of missing(); track item.key) {
+                          <li>
+                            <a
+                              [routerLink]="['/licitacion', current.id, 'documentos']"
+                              [queryParams]="{ documento: item.key }"
+                              >{{ item.name }}</a
+                            >
+                          </li>
+                        }
+                      </ul>
+                    } @else {
+                      <p class="met">{{ allReady() }}</p>
+                    }
+                    @if (unmet(); as warning) {
+                      <p>
+                        <a
+                          class="not_met"
+                          [routerLink]="['/licitacion', current.id, 'requisitos']"
+                          >{{ warning }}</a
+                        >
+                      </p>
+                    }
+                    @if (!missing().length) {
+                      <button type="button" class="button" (click)="finishReview()">
+                        {{ words.p1Boton }}
+                      </button>
+                    } @else if (isSkipping()) {
+                      <p class="not_met" role="alert">{{ riskText() }}</p>
+                      <button type="button" class="button" (click)="isSkipping.set(false)">
+                        {{ words.volver }}
+                      </button>
+                      <button type="button" class="button quiet" (click)="finishReview()">
+                        {{ words.seguir }}
+                      </button>
+                    } @else {
+                      <a class="button" [routerLink]="['/licitacion', current.id, 'documentos']">{{
+                        words.irPreparar
+                      }}</a>
+                      <button type="button" class="link" (click)="isSkipping.set(true)">
+                        {{ words.seguirSin }}
+                      </button>
+                    }
+                  }
+                  @case (1) {
+                    <p>{{ words.p2Texto.split('.')[0] }}.</p>
+                    @if (hasBlanks()) {
+                      <p class="unknown">
+                        {{ words.riesgoFirma }}
+                        <a
+                          [routerLink]="['/licitacion', current.id, 'documentos']"
+                          [queryParams]="{ documento: 'letter' }"
+                          >{{ words.irPreparar }}</a
+                        >
+                      </p>
+                    }
+                    <app-file-drop
+                      [text]="texts.subir"
+                      [hint]="texts.cartaArchivo"
+                      [isBusy]="store.isSaving()"
+                      (chosen)="uploadLetter($event[0])"
+                    />
+                    <button
+                      type="button"
+                      class="button quiet"
+                      (click)="next({ isLetterSigned: true })"
+                    >
+                      {{ texts.marcarFirmada }}
+                    </button>
+                  }
+                  @case (2) {
+                    <p>{{ words.p3Texto }}</p>
+                    @if (files().length) {
+                      <ul>
+                        @for (file of files(); track file.name) {
+                          <li>
+                            {{ file.name }}
+                            @if (file.warning) {
+                              <span class="not_met">{{ file.warning }}.</span>&ngsp;
+                              <a
+                                [routerLink]="['/licitacion', current.id, 'documentos']"
+                                [queryParams]="{ documento: file.item }"
+                                >{{ words.cambiar }}</a
+                              >
+                            }
+                          </li>
+                        }
+                      </ul>
+                      <a class="button" [href]="store.url() + '/offer'" download>{{
+                        downloadText()
+                      }}</a>
+                    } @else {
+                      <p class="unknown">{{ words.sinArchivos }}</p>
+                    }
+                    @if (files().length && withoutFile().length) {
+                      <p class="unknown">{{ words.sinArchivo }}</p>
+                      <ul class="unknown">
+                        @for (name of withoutFile(); track name) {
+                          <li>{{ name }}</li>
+                        }
+                      </ul>
+                    }
+                    <button type="button" class="button quiet" (click)="next()">
+                      {{ words.sigue }}
+                    </button>
+                  }
+                  @case (3) {
+                    <p>{{ words.p4Texto2 }} {{ priceText() }}</p>
+                    @if (current.url; as url) {
+                      <a class="button quiet" [href]="url" target="_blank" rel="noopener">{{
+                        words.abrirSecop
+                      }}</a>
+                    }
+                    <button type="button" class="button" (click)="next()">
+                      {{ words.p4Boton }}
+                    </button>
+                  }
+                  @case (4) {
+                    <p>{{ words.p5Texto }}</p>
+                    <form (submit)="$event.preventDefault(); send(receipt.value)">
+                      <label
+                        >{{ words.p5Campo }}
+                        <input #receipt required maxlength="200" />
+                      </label>
+                      <button type="submit" class="button">{{ words.p5Boton }}</button>
+                    </form>
+                  }
+                }
+              }
+            </div>
+          </li>
+        }
+      </ol>
+      @if (isSent()) {
+        <div class="sent">
+          <h2 class="met">{{ words.presentada }}</h2>
+          <p>{{ sentText() }}</p>
+          <a class="button" routerLink="/resultados">{{ words.verResultados }}</a>
+        </div>
+      }
+      @if (step()) {
+        <button type="button" class="link" (click)="back()">{{ words.deshacer }}</button>
+      }
+    </section>
+  </div>
+}

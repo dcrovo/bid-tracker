@@ -1,0 +1,63 @@
+form {
+  gap: var(--space-l);
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+fieldset p {
+  flex-basis: 100%;
+}
+
+legend {
+  padding: 0 0 10px;
+  font-weight: 600;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--pill);
+  color: var(--color-text-muted);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--time-touch),
+    color var(--time-touch);
+}
+
+.chip:hover {
+  border-color: var(--color-bronze);
+}
+
+.chip:has(:checked) {
+  border-color: var(--color-paper);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.chip:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.chip input {
+  position: absolute;
+  opacity: 0;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: var(--space-m);
+}
